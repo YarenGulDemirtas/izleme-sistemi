@@ -1,0 +1,41 @@
+require('dotenv').config();
+const { Pool } = require('pg');
+
+const pool = new Pool({
+  host: 'localhost',
+  port: 5432,
+  user: 'postgres',
+  password: process.env.DB_PASSWORD,
+  database: 'izleme',
+});
+
+async function initDb() {
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS checks (
+      id SERIAL PRIMARY KEY,
+      url TEXT NOT NULL,
+      up BOOLEAN NOT NULL,
+      status_code INTEGER,
+      response_ms REAL,
+      error TEXT,
+      checked_at TIMESTAMP NOT NULL DEFAULT NOW()
+    )
+  `);
+}
+
+async function saveResult(url, result) {
+  await pool.query(
+    'INSERT INTO checks (url, up, status_code, response_ms, error) VALUES ($1, $2, $3, $4, $5)',
+    [url, result.up, result.statusCode, result.responseMs, result.error]
+  );
+}
+
+async function getLatestStatus(url) {
+  const res = await pool.query(
+    'SELECT up FROM checks WHERE url = $1 ORDER BY checked_at DESC LIMIT 1',
+    [url]
+  );
+  return res.rows.length > 0 ? res.rows[0].up : null;
+}
+
+module.exports = { initDb, saveResult, getLatestStatus };
