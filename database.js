@@ -38,4 +38,11 @@ async function getLatestStatus(url) {
   return res.rows.length > 0 ? res.rows[0].up : null;
 }
 
-module.exports = { initDb, saveResult, getLatestStatus };
+async function getActiveTargets() {
+  const res = await pool.query(
+    'SELECT id, url, name FROM targets WHERE active = true ORDER BY id'
+  );
+  return res.rows;
+}
+
+module.exports = { initDb, saveResult, getLatestStatus, getActiveTargets };
