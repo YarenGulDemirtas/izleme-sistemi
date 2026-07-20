@@ -45,4 +45,12 @@ async function getActiveTargets() {
   return res.rows;
 }
 
-module.exports = { initDb, saveResult, getLatestStatus, getActiveTargets };
+async function getLatestCheck(url) {
+  const res = await pool.query(
+    'SELECT up, status_code, response_ms, checked_at FROM checks WHERE url = $1 ORDER BY checked_at DESC LIMIT 1',
+    [url]
+  );
+  return res.rows.length > 0 ? res.rows[0] : null;
+}
+
+module.exports = { initDb, saveResult, getLatestStatus, getActiveTargets, getLatestCheck };
