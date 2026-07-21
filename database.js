@@ -53,4 +53,21 @@ async function getLatestCheck(url) {
   return res.rows.length > 0 ? res.rows[0] : null;
 }
 
-module.exports = { initDb, saveResult, getLatestStatus, getActiveTargets, getLatestCheck };
+async function getAllTargets() {
+  const res = await pool.query('SELECT id, url, name, active FROM targets ORDER BY id');
+  return res.rows;
+}
+
+async function addTarget(url, name) {
+  const res = await pool.query(
+    'INSERT INTO targets (url, name) VALUES ($1, $2) ON CONFLICT (url) DO NOTHING RETURNING *',
+    [url, name]
+  );
+  return res.rows[0] || null;
+}
+
+async function deleteTarget(id) {
+  await pool.query('DELETE FROM targets WHERE id = $1', [id]);
+}
+
+module.exports = { initDb, saveResult, getLatestStatus, getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget };

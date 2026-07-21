@@ -1,8 +1,9 @@
 require('dotenv').config();
 const express = require('express');
-const { getActiveTargets, getLatestCheck } = require('./database');
+const { getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget } = require('./database');
 
 const app = express();
+app.use(express.json());
 const PORT = 3000;
 
 app.get('/status', async (req, res) => {
@@ -22,6 +23,28 @@ app.get('/status', async (req, res) => {
   }
 
   res.json(durumlar);
+});
+
+app.get('/targets', async (req, res) => {
+  const hedefler = await getAllTargets();
+  res.json(hedefler);
+});
+
+app.post('/targets', async (req, res) => {
+  const { url, name } = req.body;
+  if (!url) {
+    return res.status(400).json({ error: 'url zorunlu' });
+  }
+  const yeni = await addTarget(url, name);
+  if (!yeni) {
+    return res.status(409).json({ error: 'bu url zaten var' });
+  }
+  res.status(201).json(yeni);
+});
+
+app.delete('/targets/:id', async (req, res) => {
+  await deleteTarget(req.params.id);
+  res.status(204).send();
 });
 
 app.listen(PORT, () => {
