@@ -1,9 +1,8 @@
 const cron = require('node-cron');
-const { checkHttp } = require('./checker');
-const { initDb, saveResult, getActiveTargets } = require('./database');
+const { checkHttpDetailed } = require('./checker');const { initDb, saveResult, getActiveTargets } = require('./database');
 let calisiyor = false;
 
-cron.schedule('*/5 * * * * *', async () => {
+cron.schedule('*/10 * * * * *', async () => {
   if (calisiyor) {
     console.log('Önceki tur hâlâ sürüyor, bu turu atlıyorum.');
     return;
@@ -12,11 +11,9 @@ cron.schedule('*/5 * * * * *', async () => {
   try {
     const hedefler = await getActiveTargets();
     for (const hedef of hedefler) {
-      const sonuc = await checkHttp(hedef.url);
-      await saveResult(hedef.url, sonuc);
+const sonuc = await checkHttpDetailed(hedef.url);      await saveResult(hedef.url, sonuc);
       const durum = sonuc.up ? 'AYAKTA' : 'ÇÖKTÜ';
-      console.log(`${hedef.url} -> ${durum} (${sonuc.responseMs} ms) [DB'ye kaydedildi]`);
-    }
+console.log(`${hedef.url} -> ${durum} (${sonuc.totalMs} ms) [DB'ye kaydedildi]`);    }
   } finally {
     calisiyor = false;
   }

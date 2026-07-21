@@ -25,8 +25,19 @@ async function initDb() {
 
 async function saveResult(url, result) {
   await pool.query(
-    'INSERT INTO checks (url, up, status_code, response_ms, error) VALUES ($1, $2, $3, $4, $5)',
-    [url, result.up, result.statusCode, result.responseMs, result.error]
+    `INSERT INTO checks (url, up, status_code, response_ms, error, dns_ms, tcp_ms, tls_ms, ttfb_ms)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    [
+      url,
+      result.up,
+      result.statusCode,
+      result.totalMs ?? result.responseMs ?? null,
+      result.error,
+      result.dnsMs ?? null,
+      result.tcpMs ?? null,
+      result.tlsMs ?? null,
+      result.ttfbMs ?? null,
+    ]
   );
 }
 
@@ -47,7 +58,7 @@ async function getActiveTargets() {
 
 async function getLatestCheck(url) {
   const res = await pool.query(
-    'SELECT up, status_code, response_ms, checked_at FROM checks WHERE url = $1 ORDER BY checked_at DESC LIMIT 1',
+    'SELECT up, status_code, response_ms, dns_ms, tcp_ms, tls_ms, ttfb_ms, checked_at FROM checks WHERE url = $1 ORDER BY checked_at DESC LIMIT 1',
     [url]
   );
   return res.rows.length > 0 ? res.rows[0] : null;
