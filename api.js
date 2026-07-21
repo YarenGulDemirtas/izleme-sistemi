@@ -4,6 +4,7 @@ const { getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget
 
 const app = express();
 app.use(express.json());
+app.use(express.static('public'));
 const PORT = 3000;
 
 app.get('/status', async (req, res) => {
@@ -18,6 +19,10 @@ app.get('/status', async (req, res) => {
       name: hedef.name,
       up: sonCheck ? sonCheck.up : null,
       responseMs: sonCheck ? sonCheck.response_ms : null,
+      dnsMs: sonCheck ? sonCheck.dns_ms : null,
+      tcpMs: sonCheck ? sonCheck.tcp_ms : null,
+      tlsMs: sonCheck ? sonCheck.tls_ms : null,
+      ttfbMs: sonCheck ? sonCheck.ttfb_ms : null,
       checkedAt: sonCheck ? sonCheck.checked_at : null,
     });
   }

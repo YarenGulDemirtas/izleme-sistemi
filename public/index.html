@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>İzleme Paneli</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    margin: 0;
+    padding: 30px;
+  }
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  h1 { margin: 0; font-size: 22px; font-weight: 600; }
+  .ozet { font-size: 14px; color: #94a3b8; }
+  .geri-sayim {
+    font-size: 13px; color: #64748b;
+    background: #1e293b; padding: 6px 12px; border-radius: 20px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+  .kart {
+    background: #1e293b; border-radius: 12px; padding: 18px;
+    border-left: 4px solid #475569;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+  .kart.ayakta { border-left-color: #22c55e; }
+  .kart.coktu { border-left-color: #ef4444; }
+  .kart-ust {
+    display: flex; justify-content: space-between;
+    align-items: flex-start; margin-bottom: 10px;
+  }
+  .kart-ust h2 { margin: 0; font-size: 15px; font-weight: 600; }
+  .kart-ust p { margin: 2px 0 0 0; font-size: 12px; color: #64748b; }
+  .rozet {
+    font-size: 11px; font-weight: 700; padding: 3px 9px;
+    border-radius: 20px; letter-spacing: 0.5px;
+  }
+  .rozet.ayakta { background: rgba(34,197,94,0.15); color: #4ade80; }
+  .rozet.coktu { background: rgba(239,68,68,0.15); color: #f87171; }
+  .detaylar {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 8px; margin-top: 12px; padding-top: 12px;
+    border-top: 1px solid #334155;
+  }
+  .detay { text-align: center; }
+  .detay .deger { font-size: 14px; font-weight: 600; font-family: ui-monospace, monospace; }
+  .detay .etiket { font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+  .zaman { font-size: 11px; color: #475569; margin-top: 10px; }
+</style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>İzleme Paneli</h1>
+      <div class="ozet" id="ozet">Yükleniyor...</div>
+    </div>
+    <div class="geri-sayim" id="geriSayim">Yenileniyor...</div>
+  </header>
+
+  <div class="grid" id="hedefler"></div>
+
+  <script>
+    const YENILEME_SANIYE = 10;
+    let kalanSaniye = YENILEME_SANIYE;
+
+    function sureYaz(ms) {
+      return (ms === null || ms === undefined) ? '-' : Math.round(ms) + 'ms';
+    }
+
+    function zamanYaz(iso) {
+      if (!iso) return '-';
+      const d = new Date(iso);
+      return d.toLocaleTimeString('tr-TR');
+    }
+
+    async function durumlariGetir() {
+      const cevap = await fetch('/status');
+      const veriler = await cevap.json();
+
+      const kapsayici = document.getElementById('hedefler');
+      kapsayici.innerHTML = '';
+
+      const ayaktaSayisi = veriler.filter(h => h.up).length;
+      document.getElementById('ozet').textContent = `${ayaktaSayisi}/${veriler.length} site ayakta`;
+
+      veriler.forEach(hedef => {
+        const kart = document.createElement('div');
+        kart.className = 'kart ' + (hedef.up ? 'ayakta' : 'coktu');
+        kart.innerHTML = `
+          <div class="kart-ust">
+            <div>
+              <h2>${hedef.name || hedef.url}</h2>
+              <p>${hedef.url}</p>
+            </div>
+            <span class="rozet ${hedef.up ? 'ayakta' : 'coktu'}">${hedef.up ? 'AYAKTA' : 'ÇÖKTÜ'}</span>
+          </div>
+          <div class="detaylar">
+            <div class="detay"><div class="deger">${sureYaz(hedef.dnsMs)}</div><div class="etiket">DNS</div></div>
+            <div class="detay"><div class="deger">${sureYaz(hedef.tcpMs)}</div><div class="etiket">TCP</div></div>
+            <div class="detay"><div class="deger">${sureYaz(hedef.tlsMs)}</div><div class="etiket">TLS</div></div>
+            <div class="detay"><div class="deger">${sureYaz(hedef.ttfbMs)}</div><div class="etiket">TTFB</div></div>
+          </div>
+          <div class="zaman">Son kontrol: ${zamanYaz(hedef.checkedAt)} — Toplam: ${sureYaz(hedef.responseMs)}</div>
+        `;
+        kapsayici.appendChild(kart);
+        });
+
+        kalanSaniye = YENILEME_SANIYE;
+        document.getElementById('geriSayim').textContent = `Yenilenmeye ${kalanSaniye}sn`;
+    }
+
+    function geriSayimGuncelle() {
+    kalanSaniye--;
+    if (kalanSaniye <= 0) {
+        durumlariGetir();
+    } else {
+        document.getElementById('geriSayim').textContent = `Yenilenmeye ${kalanSaniye}sn`;
+    }
+    }
+
+    durumlariGetir();
+    setInterval(geriSayimGuncelle, 1000);
+  </script>
+</body>
+</html>
