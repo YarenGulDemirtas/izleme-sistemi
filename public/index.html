@@ -3,22 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <title>İzleme Paneli</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <style>
   * { box-sizing: border-box; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    background: #0f172a;
-    color: #e2e8f0;
-    margin: 0;
-    padding: 30px;
+    background: #0f172a; color: #e2e8f0; margin: 0; padding: 30px;
   }
   header {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    margin-bottom: 24px;
-    flex-wrap: wrap;
-    gap: 12px;
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 20px; flex-wrap: wrap; gap: 12px;
   }
   h1 { margin: 0; font-size: 22px; font-weight: 600; }
   .ozet { font-size: 14px; color: #94a3b8; }
@@ -26,39 +20,115 @@
     font-size: 13px; color: #64748b;
     background: #1e293b; padding: 6px 12px; border-radius: 20px;
   }
+  .ekle-form { display: flex; flex-direction: column; gap: 10px; }
+  .ekle-form input {
+  background: #0f172a; border: 1px solid #334155; color: #e2e8f0;
+  padding: 10px 12px; border-radius: 8px; font-size: 13px; width: 100%;
+}
+  .monitor-ekle-buton {
+  background: #2563eb; color: white; border: none;
+  padding: 8px 18px; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: 600;
+}
+  .monitor-ekle-buton:hover { background: #1d4ed8; }
+  .ekle-modal { max-width: 420px; }
+
+  .ekle-form button {
+    background: #2563eb; color: white; border: none;
+    padding: 8px 18px; border-radius: 8px; font-size: 13px; cursor: pointer;
+  }
+  .ekle-form button:hover { background: #1d4ed8; }
   .grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-    gap: 16px;
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px;
   }
   .kart {
     background: #1e293b; border-radius: 12px; padding: 18px;
-    border-left: 4px solid #475569;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    border-left: 4px solid #475569; box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    cursor: pointer;
   }
   .kart.ayakta { border-left-color: #22c55e; }
   .kart.coktu { border-left-color: #ef4444; }
   .kart-ust {
-    display: flex; justify-content: space-between;
-    align-items: flex-start; margin-bottom: 10px;
+    display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px;
   }
-  .kart-ust h2 { margin: 0; font-size: 15px; font-weight: 600; }
-  .kart-ust p { margin: 2px 0 0 0; font-size: 12px; color: #64748b; }
+  .kart-metin { min-width: 0; }
+  .kart-metin h2 {
+    margin: 0; font-size: 15px; font-weight: 600;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .kart-metin p {
+    margin: 2px 0 0 0; font-size: 12px; color: #64748b;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .sag-ust { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .rozet {
-    font-size: 11px; font-weight: 700; padding: 3px 9px;
-    border-radius: 20px; letter-spacing: 0.5px;
+    font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 20px; letter-spacing: 0.5px;
   }
   .rozet.ayakta { background: rgba(34,197,94,0.15); color: #4ade80; }
   .rozet.coktu { background: rgba(239,68,68,0.15); color: #f87171; }
-  .detaylar {
-    display: grid; grid-template-columns: repeat(4, 1fr);
-    gap: 8px; margin-top: 12px; padding-top: 12px;
-    border-top: 1px solid #334155;
+  .sil-buton {
+    background: none; border: none; color: #64748b; font-size: 14px; cursor: pointer; padding: 2px 6px;
   }
-  .detay { text-align: center; }
-  .detay .deger { font-size: 14px; font-weight: 600; font-family: ui-monospace, monospace; }
-  .detay .etiket { font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
-  .zaman { font-size: 11px; color: #475569; margin-top: 10px; }
+  .sil-buton:hover { color: #f87171; }
+.heartbeat { display: flex; gap: 2px; margin-top: 10px; height: 24px; align-items: flex-end; overflow: hidden; }  .heartbeat .cubuk { flex: 1; border-radius: 2px; min-width: 3px; }
+  .heartbeat .cubuk.ayakta { background: #22c55e; height: 100%; }
+  .heartbeat .cubuk.coktu { background: #ef4444; height: 100%; }
+  .heartbeat .cubuk.bos { background: #334155; height: 40%; }
+  .ipucu { font-size: 10px; color: #475569; margin-top: 8px; text-align: center; }
+
+  .modal-arkaplan {
+    display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    align-items: center; justify-content: center; z-index: 100; padding: 20px;
+  }
+  .modal-arkaplan.acik { display: flex; }
+  .modal {
+    background: #1e293b; border-radius: 16px; padding: 28px;
+    width: 100%; max-width: 640px; max-height: 88vh; overflow-y: auto;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+  }
+  .modal-ust { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; }
+  .modal-ust h2 { margin: 0; font-size: 18px; }
+  .modal-ust p { margin: 4px 0 0 0; color: #64748b; font-size: 13px; }
+  .modal-kapat { background: none; border: none; color: #94a3b8; font-size: 22px; cursor: pointer; line-height: 1; }
+
+  .uptime-ozet { display: flex; gap: 24px; margin-bottom: 18px; flex-wrap: wrap; }
+  .uptime-ozet .istatistik { text-align: center; }
+  .uptime-ozet .buyuk-sayi { font-size: 24px; font-weight: 700; color: #4ade80; font-family: ui-monospace, monospace; }
+  .uptime-ozet .kucuk-etiket { font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+
+  .heartbeat-buyuk { display: flex; gap: 3px; margin-bottom: 18px; height: 40px; align-items: flex-end; }
+  .heartbeat-buyuk .cubuk { flex: 1; border-radius: 3px; min-width: 4px; }
+  .heartbeat-buyuk .cubuk.ayakta { background: #22c55e; height: 100%; }
+  .heartbeat-buyuk .cubuk.coktu { background: #ef4444; height: 100%; }
+  .heartbeat-buyuk .cubuk.bos { background: #334155; height: 30%; }
+
+  .grafik-kutu { margin-bottom: 20px; background: #0f172a; border-radius: 10px; padding: 14px; }
+
+  .detay-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 20px; }
+  .detay-grid .oge { text-align: center; background: #0f172a; padding: 10px 4px; border-radius: 8px; }
+  .detay-grid .deger { font-size: 15px; font-weight: 600; font-family: ui-monospace, monospace; }
+  .detay-grid .etiket { font-size: 10px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
+
+  .bolum-baslik { font-size: 11px; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 10px 0; }
+
+  .olay-listesi { margin-bottom: 20px; }
+  .olay {
+    display: flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 13px;
+    border-bottom: 1px solid #273449;
+  }
+  .olay:last-child { border-bottom: none; }
+  .olay-bos { color: #475569; font-size: 12px; font-style: italic; }
+  .durum-nokta { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 2px; flex-shrink: 0; }
+  .durum-nokta.ayakta { background: #22c55e; }
+  .durum-nokta.coktu { background: #ef4444; }
+
+  .filtre-kutu { background: #0f172a; border-radius: 10px; padding: 14px 16px; }
+  .filtre-butonlar-satiri { display: flex; gap: 8px; flex-wrap: wrap; }
+  .filtre-buton {
+    background: #1e293b; color: #94a3b8; border: 1px solid #334155;
+    padding: 7px 14px; border-radius: 20px; font-size: 12px; cursor: pointer;
+  }
+  .filtre-buton:hover { background: #334155; }
+  .filtre-buton.aktif { background: #2563eb; color: white; border-color: #2563eb; }
 </style>
 </head>
 <body>
@@ -67,23 +137,325 @@
       <h1>İzleme Paneli</h1>
       <div class="ozet" id="ozet">Yükleniyor...</div>
     </div>
+    <button class="monitor-ekle-buton" id="monitorEkleAcButon">+ Monitor Ekle</button>
     <div class="geri-sayim" id="geriSayim">Yenileniyor...</div>
   </header>
 
+ <div class="modal-arkaplan" id="ekleModalArkaplan">
+  <div class="modal ekle-modal">
+    <div class="modal-ust">
+      <div>
+        <h2>Monitor Ekle</h2>
+        <p>Takip etmek istediğin siteyi ekle</p>
+      </div>
+      <button class="modal-kapat" id="ekleModalKapat">✕</button>
+    </div>
+    <form class="ekle-form" id="ekleForm">
+      <input type="url" id="yeniUrl" placeholder="https://ornek.com" required>
+      <input type="text" id="yeniIsim" placeholder="Site adı (opsiyonel)">
+      <button type="submit">Ekle</button>
+    </form>
+  </div>
+</div>
+
   <div class="grid" id="hedefler"></div>
+
+  <div class="modal-arkaplan" id="modalArkaplan">
+    <div class="modal">
+      <div class="modal-ust">
+        <div>
+          <h2 id="modalBaslik"></h2>
+          <p id="modalUrl"></p>
+        </div>
+        <button class="modal-kapat" id="modalKapat">✕</button>
+      </div>
+
+      <div class="uptime-ozet" id="modalUptimeOzet"></div>
+
+      <div class="grafik-kutu">
+        <canvas id="modalGrafik" height="90"></canvas>
+      </div>
+
+      <div class="detay-grid" id="modalDetayGrid"></div>
+
+      <div class="olay-listesi">
+        <p class="bolum-baslik">Durum değişiklikleri</p>
+        <div id="modalOlaylar"></div>
+      </div>
+
+      <div class="filtre-kutu">
+        <p class="bolum-baslik">Zaman aralığı</p>
+        <div class="filtre-butonlar-satiri">
+          <button class="filtre-buton" data-filtre="son1saat">Son 1 saat</button>
+          <button class="filtre-buton" data-filtre="son6saat">Son 6 saat</button>
+          <button class="filtre-buton" data-filtre="bugun">Bugün</button>
+          <button class="filtre-buton aktif" data-filtre="tumu">Tümü</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <script>
     const YENILEME_SANIYE = 10;
     let kalanSaniye = YENILEME_SANIYE;
+    let modalHedefId = null;
+    let grafikNesnesi = null;
+    let aktifFiltre = 'tumu';
 
     function sureYaz(ms) {
       return (ms === null || ms === undefined) ? '-' : Math.round(ms) + 'ms';
     }
-
     function zamanYaz(iso) {
       if (!iso) return '-';
-      const d = new Date(iso);
-      return d.toLocaleTimeString('tr-TR');
+      return new Date(iso).toLocaleTimeString('tr-TR');
+    }
+
+    function zamanYazTam(iso) {
+      if (!iso) return '-';
+      return new Date(iso).toLocaleString('tr-TR', {
+        day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
+      });
+    }
+
+    async function gecmisGetir(id) {
+      const cevap = await fetch(`/targets/${id}/history`);
+      return cevap.json();
+    }
+
+    async function gecmisFiltreliGetir() {
+      const params = new URLSearchParams();
+      const simdi = new Date();
+      if (aktifFiltre === 'son1saat') {
+        params.set('from', new Date(simdi.getTime() - 60 * 60 * 1000).toISOString());
+      } else if (aktifFiltre === 'son6saat') {
+        params.set('from', new Date(simdi.getTime() - 6 * 60 * 60 * 1000).toISOString());
+      } else if (aktifFiltre === 'bugun') {
+        const gunBaslangic = new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate());
+        params.set('from', gunBaslangic.toISOString());
+      }
+      const cevap = await fetch(`/targets/${modalHedefId}/history?${params}`);
+      return cevap.json();
+    }
+
+    function filtreSecildi(tur) {
+      aktifFiltre = tur;
+      document.querySelectorAll('.filtre-buton').forEach(b => b.classList.remove('aktif'));
+      document.querySelector(`[data-filtre="${tur}"]`).classList.add('aktif');
+      gecmisFiltreliGetir().then(modalIcerigiDoldur);
+    }
+
+    document.querySelectorAll('.filtre-buton').forEach(buton => {
+      buton.addEventListener('click', () => filtreSecildi(buton.dataset.filtre));
+    });
+
+    function heartbeatCiz(gecmis, hedefEleman, buyukMu) {
+      const BOS_SAYISI = buyukMu ? 40 : 20;
+      const dolgu = Math.max(0, BOS_SAYISI - gecmis.length);
+      let html = '';
+      for (let i = 0; i < dolgu; i++) {
+        html += `<div class="cubuk bos"></div>`;
+      }
+      gecmis.forEach(kayit => {
+        const sinif = kayit.up ? 'ayakta' : 'coktu';
+        const baslik = `${zamanYaz(kayit.checked_at)} - ${kayit.up ? 'AYAKTA' : 'ÇÖKTÜ'}`;
+        html += `<div class="cubuk ${sinif}" title="${baslik}"></div>`;
+      });
+      hedefEleman.innerHTML = html;
+    }
+
+    function uptimeOzetiCiz(gecmis) {
+      const toplam = gecmis.length;
+      const ayaktaSayisi = gecmis.filter(k => k.up).length;
+      const yuzde = toplam > 0 ? Math.round((ayaktaSayisi / toplam) * 100) : 0;
+
+      const sureler = gecmis.filter(k => k.response_ms !== null).map(k => k.response_ms);
+      const ortalama = sureler.length > 0
+        ? Math.round(sureler.reduce((a, b) => a + b, 0) / sureler.length)
+        : null;
+
+      document.getElementById('modalUptimeOzet').innerHTML = `
+        <div class="istatistik">
+          <div class="buyuk-sayi">${toplam > 0 ? yuzde + '%' : '-'}</div>
+          <div class="kucuk-etiket">Çalışma Süresi</div>
+        </div>
+        <div class="istatistik">
+          <div class="buyuk-sayi">${sureYaz(ortalama)}</div>
+          <div class="kucuk-etiket">Ort. Yanıt</div>
+        </div>
+        <div class="istatistik">
+          <div class="buyuk-sayi">${toplam}</div>
+          <div class="kucuk-etiket">Kontrol Sayısı</div>
+        </div>
+      `;
+    }
+
+      function grafikCiz(gecmis) {
+        const ctx = document.getElementById('modalGrafik').getContext('2d');
+        const sonKayit = gecmis[gecmis.length - 1];
+        const ayaktaMi = sonKayit ? sonKayit.up : true;
+        const cizgiRengi = ayaktaMi ? '#4ade80' : '#ef4444';
+        const dolguRengi = ayaktaMi ? 'rgba(74, 222, 128, 0.12)' : 'rgba(239, 68, 68, 0.12)';
+
+        const etiketler = gecmis.map(k => zamanYaz(k.checked_at));
+        const tamZamanlar = gecmis.map(k => zamanYazTam(k.checked_at));
+        const veriler = gecmis.map(k => k.response_ms);
+
+        if (grafikNesnesi) {
+          grafikNesnesi.destroy();
+        }
+
+        grafikNesnesi = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels: etiketler,
+            datasets: [{
+              label: 'Yanıt süresi (ms)',
+              data: veriler,
+              borderColor: cizgiRengi,
+              backgroundColor: dolguRengi,
+              tension: 0.3,
+              fill: true,
+              pointRadius: 0,
+              pointHoverRadius: 5,
+              pointHitRadius: 12,
+              pointBackgroundColor: cizgiRengi,
+              spanGaps: true,
+            }]
+          },
+          options: {
+            responsive: true,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { display: false },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                titleColor: '#e2e8f0',
+                bodyColor: '#e2e8f0',
+                borderColor: '#334155',
+                borderWidth: 1,
+                padding: 10,
+                displayColors: false,
+                callbacks: {
+                  title: (ogeler) => tamZamanlar[ogeler[0].dataIndex],
+                  label: (oge) => oge.parsed.y === null ? 'Veri yok' : `Yanıt süresi: ${Math.round(oge.parsed.y)}ms`
+                }
+              }
+            },
+            scales: {
+              x: { ticks: { color: '#64748b', maxTicksLimit: 6 }, grid: { color: '#1e293b' } },
+              y: { ticks: { color: '#64748b' }, grid: { color: '#1e293b' }, beginAtZero: true }
+            }
+          }
+        });
+      }
+
+    function olaylariCiz(gecmis) {
+      const olaylar = [];
+      let oncekiDurum = null;
+      gecmis.forEach(kayit => {
+        if (oncekiDurum !== null && kayit.up !== oncekiDurum) {
+          olaylar.push(kayit);
+        }
+        oncekiDurum = kayit.up;
+      });
+      olaylar.reverse();
+
+      const kapsayici = document.getElementById('modalOlaylar');
+      if (olaylar.length === 0) {
+        kapsayici.innerHTML = `<div class="olay-bos">Bu aralıkta durum değişikliği yok.</div>`;
+        return;
+      }
+      kapsayici.innerHTML = olaylar.map(kayit => `
+        <div class="olay">
+          <span class="durum-nokta ${kayit.up ? 'ayakta' : 'coktu'}"></span>
+          ${zamanYaz(kayit.checked_at)} — ${kayit.up ? 'Tekrar ayağa kalktı' : 'Çöktü'}
+        </div>
+      `).join('');
+    }
+
+    function modalIcerigiDoldur(gecmis) {
+      uptimeOzetiCiz(gecmis);
+      grafikCiz(gecmis);
+      olaylariCiz(gecmis);
+    }
+
+    function modalAc(hedef, gecmis) {
+      modalHedefId = hedef.id;
+      aktifFiltre = 'tumu';
+      document.querySelectorAll('.filtre-buton').forEach(b => b.classList.remove('aktif'));
+      const tumuBtn = document.querySelector('[data-filtre="tumu"]');
+      if (tumuBtn) tumuBtn.classList.add('aktif');
+
+      document.getElementById('modalBaslik').textContent = hedef.name || hedef.url;
+      document.getElementById('modalUrl').textContent = hedef.url;
+
+      document.getElementById('modalDetayGrid').innerHTML = `
+        <div class="oge"><div class="deger">${sureYaz(hedef.dnsMs)}</div><div class="etiket">DNS</div></div>
+        <div class="oge"><div class="deger">${sureYaz(hedef.tcpMs)}</div><div class="etiket">TCP</div></div>
+        <div class="oge"><div class="deger">${sureYaz(hedef.tlsMs)}</div><div class="etiket">TLS</div></div>
+        <div class="oge"><div class="deger">${sureYaz(hedef.ttfbMs)}</div><div class="etiket">TTFB</div></div>
+      `;
+
+      modalIcerigiDoldur(gecmis);
+      document.getElementById('modalArkaplan').classList.add('acik');
+    }
+
+    document.getElementById('modalKapat').addEventListener('click', () => {
+      document.getElementById('modalArkaplan').classList.remove('acik');
+    });
+    document.getElementById('monitorEkleAcButon').addEventListener('click', () => {
+      document.getElementById('ekleModalArkaplan').classList.add('acik');
+    });
+    document.getElementById('ekleModalKapat').addEventListener('click', () => {
+      document.getElementById('ekleModalArkaplan').classList.remove('acik');
+    });
+    document.getElementById('ekleModalArkaplan').addEventListener('click', (e) => {
+      if (e.target.id === 'ekleModalArkaplan') {
+        document.getElementById('ekleModalArkaplan').classList.remove('acik');
+      }
+    });
+    document.getElementById('modalArkaplan').addEventListener('click', (e) => {
+      if (e.target.id === 'modalArkaplan') {
+        document.getElementById('modalArkaplan').classList.remove('acik');
+      }
+    });
+
+    async function kartOlustur(hedef) {
+      const gecmis = await gecmisGetir(hedef.id);
+
+      const kart = document.createElement('div');
+      kart.className = 'kart ' + (hedef.up ? 'ayakta' : 'coktu');
+      kart.innerHTML = `
+        <div class="kart-ust">
+          <div class="kart-metin">
+            <h2>${hedef.name || hedef.url}</h2>
+            <p>${hedef.url}</p>
+          </div>
+          <div class="sag-ust">
+            <span class="rozet ${hedef.up ? 'ayakta' : 'coktu'}">${hedef.up ? 'AYAKTA' : 'ÇÖKTÜ'}</span>
+            <button class="sil-buton" title="Sil">✕</button>
+          </div>
+        </div>
+        <div class="heartbeat"></div>
+        <div class="ipucu">Detaylar için tıkla</div>
+      `;
+
+      heartbeatCiz(gecmis, kart.querySelector('.heartbeat'), false);
+
+      kart.addEventListener('click', (e) => {
+        if (e.target.classList.contains('sil-buton')) return;
+        modalAc(hedef, gecmis);
+      });
+
+      const silButon = kart.querySelector('.sil-buton');
+      silButon.addEventListener('click', async (e) => {
+        e.stopPropagation();
+        if (!confirm(`${hedef.name || hedef.url} silinsin mi?`)) return;
+        await fetch(`/targets/${hedef.id}`, { method: 'DELETE' });
+        durumlariGetir();
+      });
+
+      return kart;
     }
 
     async function durumlariGetir() {
@@ -96,40 +468,53 @@
       const ayaktaSayisi = veriler.filter(h => h.up).length;
       document.getElementById('ozet').textContent = `${ayaktaSayisi}/${veriler.length} site ayakta`;
 
-      veriler.forEach(hedef => {
-        const kart = document.createElement('div');
-        kart.className = 'kart ' + (hedef.up ? 'ayakta' : 'coktu');
-        kart.innerHTML = `
-          <div class="kart-ust">
-            <div>
-              <h2>${hedef.name || hedef.url}</h2>
-              <p>${hedef.url}</p>
-            </div>
-            <span class="rozet ${hedef.up ? 'ayakta' : 'coktu'}">${hedef.up ? 'AYAKTA' : 'ÇÖKTÜ'}</span>
-          </div>
-          <div class="detaylar">
-            <div class="detay"><div class="deger">${sureYaz(hedef.dnsMs)}</div><div class="etiket">DNS</div></div>
-            <div class="detay"><div class="deger">${sureYaz(hedef.tcpMs)}</div><div class="etiket">TCP</div></div>
-            <div class="detay"><div class="deger">${sureYaz(hedef.tlsMs)}</div><div class="etiket">TLS</div></div>
-            <div class="detay"><div class="deger">${sureYaz(hedef.ttfbMs)}</div><div class="etiket">TTFB</div></div>
-          </div>
-          <div class="zaman">Son kontrol: ${zamanYaz(hedef.checkedAt)} — Toplam: ${sureYaz(hedef.responseMs)}</div>
-        `;
+      for (const hedef of veriler) {
+        const kart = await kartOlustur(hedef);
         kapsayici.appendChild(kart);
-        });
+      }
 
-        kalanSaniye = YENILEME_SANIYE;
-        document.getElementById('geriSayim').textContent = `Yenilenmeye ${kalanSaniye}sn`;
+      const modalAcikMi = document.getElementById('modalArkaplan').classList.contains('acik');
+      if (modalAcikMi && modalHedefId) {
+        const guncelHedef = veriler.find(h => h.id === modalHedefId);
+        if (guncelHedef) {
+          document.getElementById('modalDetayGrid').innerHTML = `
+            <div class="oge"><div class="deger">${sureYaz(guncelHedef.dnsMs)}</div><div class="etiket">DNS</div></div>
+            <div class="oge"><div class="deger">${sureYaz(guncelHedef.tcpMs)}</div><div class="etiket">TCP</div></div>
+            <div class="oge"><div class="deger">${sureYaz(guncelHedef.tlsMs)}</div><div class="etiket">TLS</div></div>
+            <div class="oge"><div class="deger">${sureYaz(guncelHedef.ttfbMs)}</div><div class="etiket">TTFB</div></div>
+          `;
+        }
+        const gecmis = await gecmisFiltreliGetir();
+        modalIcerigiDoldur(gecmis);
+      }
+
+      kalanSaniye = YENILEME_SANIYE;
+      document.getElementById('geriSayim').textContent = `Yenilenmeye ${kalanSaniye}sn`;
     }
 
     function geriSayimGuncelle() {
-    kalanSaniye--;
-    if (kalanSaniye <= 0) {
+      kalanSaniye--;
+      if (kalanSaniye <= 0) {
         durumlariGetir();
-    } else {
+      } else {
         document.getElementById('geriSayim').textContent = `Yenilenmeye ${kalanSaniye}sn`;
+      }
     }
-    }
+
+    document.getElementById('ekleForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const url = document.getElementById('yeniUrl').value;
+      const name = document.getElementById('yeniIsim').value;
+      await fetch('/targets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url, name })
+      });
+      document.getElementById('yeniUrl').value = '';
+      document.getElementById('yeniIsim').value = '';
+      document.getElementById('ekleModalArkaplan').classList.remove('acik');
+      durumlariGetir();
+    });
 
     durumlariGetir();
     setInterval(geriSayimGuncelle, 1000);
