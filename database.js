@@ -21,6 +21,10 @@ async function initDb() {
       checked_at TIMESTAMP NOT NULL DEFAULT NOW()
     )
   `);
+  await pool.query(`ALTER TABLE checks ADD COLUMN IF NOT EXISTS dns_ms REAL`);
+  await pool.query(`ALTER TABLE checks ADD COLUMN IF NOT EXISTS tcp_ms REAL`);
+  await pool.query(`ALTER TABLE checks ADD COLUMN IF NOT EXISTS tls_ms REAL`);
+  await pool.query(`ALTER TABLE checks ADD COLUMN IF NOT EXISTS ttfb_ms REAL`);
 }
 
 async function saveResult(url, result) {
@@ -81,4 +85,19 @@ async function deleteTarget(id) {
   await pool.query('DELETE FROM targets WHERE id = $1', [id]);
 }
 
-module.exports = { initDb, saveResult, getLatestStatus, getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget };
+async function getHistoryByTargetId(id, { from, to, limit = 200 } = {}) {
+  const res = await pool.query(
+    `SELECT c.up, c.response_ms, c.checked_at
+     FROM checks c
+     JOIN targets t ON t.url = c.url
+     WHERE t.id = $1
+       AND ($2::timestamp IS NULL OR c.checked_at >= $2)
+       AND ($3::timestamp IS NULL OR c.checked_at <= $3)
+     ORDER BY c.checked_at DESC
+     LIMIT $4`,
+    [id, from || null, to || null, limit]
+  );
+  return res.rows.reverse();
+}
+
+module.exports = { initDb, saveResult, getLatestStatus, getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget, getHistoryByTargetId };

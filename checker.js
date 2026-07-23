@@ -1,69 +1,73 @@
-async function checkHttp(url) {
-  const start = Date.now();
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(5000) });
-    const elapsedMs = Date.now() - start;
-    return {
-      up: response.status < 400,
-      statusCode: response.status,
-      responseMs: elapsedMs,
-      error: null,
-    };
-  } catch (err) {
-    return {
-      up: false,
-      statusCode: null,
-      responseMs: null,
-      error: err.message,
-    };
-  }
-}
-
-const https = require('https');
 const http = require('http');
+const https = require('https');
 const { URL } = require('url');
 
-function checkHttpDetailed(url) {
+function checkHttp(urlStr) {
   return new Promise((resolve) => {
-    const parsedUrl = new URL(url);
-    const client = parsedUrl.protocol === 'https:' ? https : http;
-    const zamanlar = {};
-    const baslangic = Date.now();
+    let bitirildi = false;
+    function bitir(sonuc) {
+      if (bitirildi) return;
+      bitirildi = true;
+      resolve(sonuc);
+    }
 
-    const req = client.get(url, { timeout: 5000 }, (res) => {
-      zamanlar.ttfb = Date.now();
-      res.on('data', () => {});
-      res.on('end', () => {
-        const bitis = Date.now();
-        const baglantiBaslangic = zamanlar.secureConnect || zamanlar.connect || zamanlar.lookup || baslangic;
-        resolve({
-          up: res.statusCode < 400,
-          statusCode: res.statusCode,
-          dnsMs: zamanlar.lookup ? zamanlar.lookup - baslangic : null,
-          tcpMs: (zamanlar.connect && zamanlar.lookup) ? zamanlar.connect - zamanlar.lookup : null,
-          tlsMs: (zamanlar.secureConnect && zamanlar.connect) ? zamanlar.secureConnect - zamanlar.connect : null,
-          ttfbMs: zamanlar.ttfb - baglantiBaslangic,
-          totalMs: bitis - baslangic,
+    let url;
+    try {
+      url = new URL(urlStr);
+    } catch (err) {
+      return bitir({
+        up: false, statusCode: null, responseMs: null,
+        dnsMs: null, tcpMs: null, tlsMs: null, ttfbMs: null,
+        error: 'Geçersiz URL',
+      });
+    }
+
+    const modul = url.protocol === 'https:' ? https : http;
+    const baslangic = Date.now();
+    let dnsAn = null, tcpAn = null, tlsAn = null;
+
+    const istek = modul.get(urlStr, { timeout: 5000 }, (yanit) => {
+      const ilkBaytAn = Date.now();
+      yanit.on('data', () => {});
+      yanit.on('end', () => {
+        const bitisAn = Date.now();
+        const baglantiAn = tlsAn || tcpAn || baslangic;
+        bitir({
+          up: yanit.statusCode < 400,
+          statusCode: yanit.statusCode,
+          responseMs: bitisAn - baslangic,
+          dnsMs: dnsAn ? dnsAn - baslangic : null,
+          tcpMs: (tcpAn && dnsAn) ? tcpAn - dnsAn : (tcpAn ? tcpAn - baslangic : null),
+          tlsMs: (tlsAn && tcpAn) ? tlsAn - tcpAn : null,
+          ttfbMs: ilkBaytAn - baglantiAn,
           error: null,
         });
       });
     });
 
-    req.on('socket', (socket) => {
-      socket.on('lookup', () => { zamanlar.lookup = Date.now(); });
-      socket.on('connect', () => { zamanlar.connect = Date.now(); });
-      socket.on('secureConnect', () => { zamanlar.secureConnect = Date.now(); });
+    istek.on('socket', (soket) => {
+      soket.on('lookup', () => { dnsAn = Date.now(); });
+      soket.on('connect', () => { tcpAn = Date.now(); });
+      soket.on('secureConnect', () => { tlsAn = Date.now(); });
     });
 
-    req.on('timeout', () => {
-      req.destroy();
-      resolve({ up: false, statusCode: null, dnsMs: null, tcpMs: null, tlsMs: null, ttfbMs: null, totalMs: Date.now() - baslangic, error: 'zaman asimi' });
+    istek.on('timeout', () => {
+      istek.destroy();
+      bitir({
+        up: false, statusCode: null, responseMs: null,
+        dnsMs: null, tcpMs: null, tlsMs: null, ttfbMs: null,
+        error: 'Zaman aşımı (5sn)',
+      });
     });
 
-    req.on('error', (err) => {
-      resolve({ up: false, statusCode: null, dnsMs: null, tcpMs: null, tlsMs: null, ttfbMs: null, totalMs: Date.now() - baslangic, error: err.message });
+    istek.on('error', (hata) => {
+      bitir({
+        up: false, statusCode: null, responseMs: null,
+        dnsMs: null, tcpMs: null, tlsMs: null, ttfbMs: null,
+        error: hata.message,
+      });
     });
   });
 }
 
-module.exports = { checkHttp, checkHttpDetailed };
+module.exports = { checkHttp, checkHttpDetailed: checkHttp };
