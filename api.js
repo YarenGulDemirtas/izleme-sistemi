@@ -1,7 +1,6 @@
 require('dotenv').config();
 const express = require('express');
-const { getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget } = require('./database');
-
+const { getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget, getHistoryByTargetId } = require('./database');
 const app = express();
 app.use(express.json());
 app.use(express.static('public'));
@@ -50,6 +49,12 @@ app.post('/targets', async (req, res) => {
 app.delete('/targets/:id', async (req, res) => {
   await deleteTarget(req.params.id);
   res.status(204).send();
+});
+
+app.get('/targets/:id/history', async (req, res) => {
+  const { from, to } = req.query;
+  const gecmis = await getHistoryByTargetId(req.params.id, { from, to });
+  res.json(gecmis);
 });
 
 app.listen(PORT, () => {
