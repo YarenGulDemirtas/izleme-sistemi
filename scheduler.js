@@ -13,7 +13,7 @@ cron.schedule('*/10 * * * * *', async () => {
     for (const hedef of hedefler) {
 const sonuc = await checkHttpDetailed(hedef.url);      await saveResult(hedef.url, sonuc);
       const durum = sonuc.up ? 'AYAKTA' : 'ÇÖKTÜ';
-console.log(`${hedef.url} -> ${durum} (${sonuc.totalMs} ms) [DB'ye kaydedildi]`);    }
+console.log(`${hedef.url} -> ${durum} (${sonuc.responseMs} ms) [DB'ye kaydedildi]`); }
   } finally {
     calisiyor = false;
   }
