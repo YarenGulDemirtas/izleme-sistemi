@@ -18,19 +18,21 @@ async function initDb() {
       status_code INTEGER,
       response_ms REAL,
       error TEXT,
-      checked_at TIMESTAMP NOT NULL DEFAULT NOW()
+      checked_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
   `);
   await pool.query(`ALTER TABLE checks ADD COLUMN IF NOT EXISTS dns_ms REAL`);
   await pool.query(`ALTER TABLE checks ADD COLUMN IF NOT EXISTS tcp_ms REAL`);
   await pool.query(`ALTER TABLE checks ADD COLUMN IF NOT EXISTS tls_ms REAL`);
   await pool.query(`ALTER TABLE checks ADD COLUMN IF NOT EXISTS ttfb_ms REAL`);
+  await pool.query(`ALTER TABLE checks ADD COLUMN IF NOT EXISTS tcp_up BOOLEAN`);
+  await pool.query(`ALTER TABLE targets ADD COLUMN IF NOT EXISTS interval_seconds INTEGER DEFAULT 10`);
 }
 
 async function saveResult(url, result) {
   await pool.query(
-    `INSERT INTO checks (url, up, status_code, response_ms, error, dns_ms, tcp_ms, tls_ms, ttfb_ms)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+    `INSERT INTO checks (url, up, status_code, response_ms, error, dns_ms, tcp_ms, tls_ms, ttfb_ms, tcp_up)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
     [
       url,
       result.up,
@@ -41,42 +43,41 @@ async function saveResult(url, result) {
       result.tcpMs ?? null,
       result.tlsMs ?? null,
       result.ttfbMs ?? null,
+      result.tcpUp ?? null,
     ]
   );
 }
 
-async function getLatestStatus(url) {
-  const res = await pool.query(
-    'SELECT up FROM checks WHERE url = $1 ORDER BY checked_at DESC LIMIT 1',
-    [url]
-  );
-  return res.rows.length > 0 ? res.rows[0].up : null;
-}
-
-async function getActiveTargets() {
-  const res = await pool.query(
-    'SELECT id, url, name FROM targets WHERE active = true ORDER BY id'
-  );
-  return res.rows;
-}
-
 async function getLatestCheck(url) {
   const res = await pool.query(
-    'SELECT up, status_code, response_ms, dns_ms, tcp_ms, tls_ms, ttfb_ms, checked_at FROM checks WHERE url = $1 ORDER BY checked_at DESC LIMIT 1',
+    'SELECT up, status_code, response_ms, dns_ms, tcp_ms, tls_ms, ttfb_ms, tcp_up, checked_at FROM checks WHERE url = $1 ORDER BY checked_at DESC LIMIT 1',
     [url]
   );
   return res.rows.length > 0 ? res.rows[0] : null;
 }
 
-async function getAllTargets() {
-  const res = await pool.query('SELECT id, url, name, active FROM targets ORDER BY id');
+async function getActiveTargets() {
+  const res = await pool.query(
+    `SELECT t.id, t.url, t.name, t.interval_seconds,
+            MAX(c.checked_at) AS last_checked_at
+     FROM targets t
+     LEFT JOIN checks c ON c.url = t.url
+     WHERE t.active = true
+     GROUP BY t.id, t.url, t.name, t.interval_seconds
+     ORDER BY t.id`
+  );
   return res.rows;
 }
 
-async function addTarget(url, name) {
+async function getAllTargets() {
+  const res = await pool.query('SELECT id, url, name, active, interval_seconds FROM targets ORDER BY id');
+  return res.rows;
+}
+
+async function addTarget(url, name, intervalSeconds = 10) {
   const res = await pool.query(
-    'INSERT INTO targets (url, name) VALUES ($1, $2) ON CONFLICT (url) DO NOTHING RETURNING *',
-    [url, name]
+    'INSERT INTO targets (url, name, interval_seconds) VALUES ($1, $2, $3) ON CONFLICT (url) DO NOTHING RETURNING *',
+    [url, name, intervalSeconds]
   );
   return res.rows[0] || null;
 }
@@ -87,7 +88,7 @@ async function deleteTarget(id) {
 
 async function setTargetActive(id, active) {
   await pool.query('UPDATE targets SET active = $1 WHERE id = $2', [active, id]);
-} 
+}
 
 async function getHistoryByTargetId(id, { from, to, limit = 200 } = {}) {
   const res = await pool.query(
@@ -104,4 +105,4 @@ async function getHistoryByTargetId(id, { from, to, limit = 200 } = {}) {
   return res.rows.reverse();
 }
 
-module.exports = { initDb, saveResult, getLatestStatus, getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget, getHistoryByTargetId, setTargetActive};
+module.exports = { initDb, saveResult, getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget, getHistoryByTargetId, setTargetActive };

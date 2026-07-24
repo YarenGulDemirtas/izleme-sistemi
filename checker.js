@@ -1,5 +1,6 @@
 const http = require('http');
 const https = require('https');
+const net = require('net');
 const { URL } = require('url');
 
 function checkHttp(urlStr) {
@@ -70,4 +71,40 @@ function checkHttp(urlStr) {
   });
 }
 
-module.exports = { checkHttp, checkHttpDetailed: checkHttp };
+function checkTcp(urlStr, timeoutMs = 5000) {
+  return new Promise((resolve) => {
+    let url;
+    try {
+      url = new URL(urlStr);
+    } catch (err) {
+      return resolve({ tcpUp: false, tcpMs: null, error: 'Geçersiz URL' });
+    }
+
+    const port = url.port ? Number(url.port) : (url.protocol === 'https:' ? 443 : 80);
+    const baslangic = Date.now();
+    let bitirildi = false;
+
+    const soket = net.createConnection({ host: url.hostname, port, timeout: timeoutMs });
+
+    function bitir(sonuc) {
+      if (bitirildi) return;
+      bitirildi = true;
+      soket.destroy();
+      resolve(sonuc);
+    }
+
+    soket.on('connect', () => {
+      bitir({ tcpUp: true, tcpMs: Date.now() - baslangic, error: null });
+    });
+
+    soket.on('timeout', () => {
+      bitir({ tcpUp: false, tcpMs: null, error: 'TCP zaman aşımı' });
+    });
+
+    soket.on('error', (hata) => {
+      bitir({ tcpUp: false, tcpMs: null, error: hata.message });
+    });
+  });
+}
+
+module.exports = { checkHttp, checkTcp, checkHttpDetailed: checkHttp };

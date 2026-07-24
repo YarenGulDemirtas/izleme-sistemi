@@ -17,6 +17,8 @@ app.get('/status', async (req, res) => {
       url: hedef.url,
       name: hedef.name,
       active: hedef.active,
+      intervalSeconds: hedef.interval_seconds,
+      tcpUp: sonCheck ? sonCheck.tcp_up : null,
       up: sonCheck ? sonCheck.up : null,
       responseMs: sonCheck ? sonCheck.response_ms : null,
       dnsMs: sonCheck ? sonCheck.dns_ms : null,
@@ -36,11 +38,12 @@ app.get('/targets', async (req, res) => {
 });
 
 app.post('/targets', async (req, res) => {
-  const { url, name } = req.body;
+  const { url, name, interval } = req.body;
   if (!url) {
     return res.status(400).json({ error: 'url zorunlu' });
   }
-  const yeni = await addTarget(url, name);
+  const intervalSeconds = interval && interval >= 5 ? Number(interval) : 10;
+  const yeni = await addTarget(url, name, intervalSeconds);
   if (!yeni) {
     return res.status(409).json({ error: 'bu url zaten var' });
   }
