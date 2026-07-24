@@ -85,6 +85,10 @@ async function deleteTarget(id) {
   await pool.query('DELETE FROM targets WHERE id = $1', [id]);
 }
 
+async function setTargetActive(id, active) {
+  await pool.query('UPDATE targets SET active = $1 WHERE id = $2', [active, id]);
+} 
+
 async function getHistoryByTargetId(id, { from, to, limit = 200 } = {}) {
   const res = await pool.query(
     `SELECT c.up, c.response_ms, c.checked_at
@@ -100,4 +104,4 @@ async function getHistoryByTargetId(id, { from, to, limit = 200 } = {}) {
   return res.rows.reverse();
 }
 
-module.exports = { initDb, saveResult, getLatestStatus, getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget, getHistoryByTargetId };
+module.exports = { initDb, saveResult, getLatestStatus, getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget, getHistoryByTargetId, setTargetActive};

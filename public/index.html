@@ -69,7 +69,13 @@
     background: none; border: none; color: #64748b; font-size: 14px; cursor: pointer; padding: 2px 6px;
   }
   .sil-buton:hover { color: #f87171; }
-.heartbeat { display: flex; gap: 2px; margin-top: 10px; height: 24px; align-items: flex-end; overflow: hidden; }  .heartbeat .cubuk { flex: 1; border-radius: 2px; min-width: 3px; }
+  .duraklat-buton {
+    background: none; border: none; color: #64748b; font-size: 13px; cursor: pointer; padding: 2px 6px;
+  }
+  .duraklat-buton:hover { color: #e2e8f0; }
+  .rozet.duraklatildi { background: rgba(148,163,184,0.15); color: #94a3b8;}
+  .kart.duraklatildi { border-left-color: #64748b; opacity: 0.75; }
+  .heartbeat { display: flex; gap: 2px; margin-top: 10px; height: 24px; align-items: flex-end; overflow: hidden; }  .heartbeat .cubuk { flex: 1; border-radius: 2px; min-width: 3px; }
   .heartbeat .cubuk.ayakta { background: #22c55e; height: 100%; }
   .heartbeat .cubuk.coktu { background: #ef4444; height: 100%; }
   .heartbeat .cubuk.bos { background: #334155; height: 40%; }
@@ -421,42 +427,57 @@
     });
 
     async function kartOlustur(hedef) {
-      const gecmis = await gecmisGetir(hedef.id);
+    const gecmis = await gecmisGetir(hedef.id);
 
-      const kart = document.createElement('div');
-      kart.className = 'kart ' + (hedef.up ? 'ayakta' : 'coktu');
-      kart.innerHTML = `
-        <div class="kart-ust">
-          <div class="kart-metin">
-            <h2>${hedef.name || hedef.url}</h2>
-            <p>${hedef.url}</p>
-          </div>
-          <div class="sag-ust">
-            <span class="rozet ${hedef.up ? 'ayakta' : 'coktu'}">${hedef.up ? 'AYAKTA' : 'ÇÖKTÜ'}</span>
-            <button class="sil-buton" title="Sil">✕</button>
-          </div>
+    const durumSinifi = !hedef.active ? 'duraklatildi' : (hedef.up ? 'ayakta' : 'coktu');
+    const durumMetni = !hedef.active ? 'DURAKLATILDI' : (hedef.up ? 'AYAKTA' : 'ÇÖKTÜ');
+
+    const kart = document.createElement('div');
+    kart.className = 'kart ' + durumSinifi;
+    kart.innerHTML = `
+      <div class="kart-ust">
+        <div class="kart-metin">
+          <h2>${hedef.name || hedef.url}</h2>
+          <p>${hedef.url}</p>
         </div>
-        <div class="heartbeat"></div>
-        <div class="ipucu">Detaylar için tıkla</div>
-      `;
+        <div class="sag-ust">
+          <span class="rozet ${durumSinifi}">${durumMetni}</span>
+          <button class="duraklat-buton" title="${hedef.active ? 'Duraklat' : 'Devam Et'}">${hedef.active ? '⏸' : '▶'}</button>
+          <button class="sil-buton" title="Sil">✕</button>
+        </div>
+      </div>
+      <div class="heartbeat"></div>
+      <div class="ipucu">Detaylar için tıkla</div>
+    `;
 
-      heartbeatCiz(gecmis, kart.querySelector('.heartbeat'), false);
+    heartbeatCiz(gecmis, kart.querySelector('.heartbeat'), false);
 
-      kart.addEventListener('click', (e) => {
-        if (e.target.classList.contains('sil-buton')) return;
-        modalAc(hedef, gecmis);
+    kart.addEventListener('click', (e) => {
+      if (e.target.classList.contains('sil-buton') || e.target.classList.contains('duraklat-buton')) return;
+      modalAc(hedef, gecmis);
+    });
+
+    const silButon = kart.querySelector('.sil-buton');
+    silButon.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      if (!confirm(`${hedef.name || hedef.url} silinsin mi?`)) return;
+      await fetch(`/targets/${hedef.id}`, { method: 'DELETE' });
+      durumlariGetir();
+    });
+
+    const duraklatButon = kart.querySelector('.duraklat-buton');
+    duraklatButon.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      await fetch(`/targets/${hedef.id}/active`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active: !hedef.active }),
       });
+      durumlariGetir();
+    });
 
-      const silButon = kart.querySelector('.sil-buton');
-      silButon.addEventListener('click', async (e) => {
-        e.stopPropagation();
-        if (!confirm(`${hedef.name || hedef.url} silinsin mi?`)) return;
-        await fetch(`/targets/${hedef.id}`, { method: 'DELETE' });
-        durumlariGetir();
-      });
-
-      return kart;
-    }
+    return kart;
+  }
 
     async function durumlariGetir() {
       const cevap = await fetch('/status');
@@ -465,9 +486,10 @@
       const kapsayici = document.getElementById('hedefler');
       kapsayici.innerHTML = '';
 
-      const ayaktaSayisi = veriler.filter(h => h.up).length;
-      document.getElementById('ozet').textContent = `${ayaktaSayisi}/${veriler.length} site ayakta`;
-
+      const aktifHedefler = veriler.filter(h => h.active);
+      const ayaktaSayisi = aktifHedefler.filter(h => h.up).length;
+      const duraklatilanSayisi = veriler.length - aktifHedefler.length;
+      document.getElementById('ozet').textContent = `${ayaktaSayisi}/${aktifHedefler.length} site ayakta` + (duraklatilanSayisi > 0 ? ` (${duraklatilanSayisi} duraklatıldı)` : '');
       for (const hedef of veriler) {
         const kart = await kartOlustur(hedef);
         kapsayici.appendChild(kart);

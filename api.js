@@ -1,13 +1,13 @@
 require('dotenv').config();
 const express = require('express');
-const { getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget, getHistoryByTargetId } = require('./database');
+const { getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget, getHistoryByTargetId, setTargetActive } = require('./database');
 const app = express();
 app.use(express.json());
 app.use(express.static('public'));
 const PORT = 3000;
 
 app.get('/status', async (req, res) => {
-  const hedefler = await getActiveTargets();
+  const hedefler = await getAllTargets();
   const durumlar = [];
 
   for (const hedef of hedefler) {
@@ -16,6 +16,7 @@ app.get('/status', async (req, res) => {
       id: hedef.id,
       url: hedef.url,
       name: hedef.name,
+      active: hedef.active,
       up: sonCheck ? sonCheck.up : null,
       responseMs: sonCheck ? sonCheck.response_ms : null,
       dnsMs: sonCheck ? sonCheck.dns_ms : null,
@@ -48,6 +49,12 @@ app.post('/targets', async (req, res) => {
 
 app.delete('/targets/:id', async (req, res) => {
   await deleteTarget(req.params.id);
+  res.status(204).send();
+});
+
+app.patch('/targets/:id/active', async (req, res) => {
+  const { active } =req.body;
+  await setTargetActive (req.params.id, active);
   res.status(204).send();
 });
 
