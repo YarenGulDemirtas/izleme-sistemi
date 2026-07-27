@@ -3,9 +3,9 @@ const { Pool } = require('pg');
 
 const pool = new Pool({
   host: 'localhost',
-  port: 5432,
-  user: 'postgres',
-  password: process.env.DB_PASSWORD,
+  port: 5678,
+  user: 'user',
+  password: 'password',
   database: 'izleme',
 });
 
@@ -26,6 +26,15 @@ async function initDb() {
   await pool.query(`ALTER TABLE checks ADD COLUMN IF NOT EXISTS tls_ms REAL`);
   await pool.query(`ALTER TABLE checks ADD COLUMN IF NOT EXISTS ttfb_ms REAL`);
   await pool.query(`ALTER TABLE checks ADD COLUMN IF NOT EXISTS tcp_up BOOLEAN`);
+  await pool.query(`
+  CREATE TABLE IF NOT EXISTS targets (
+    id SERIAL PRIMARY KEY,
+    url TEXT NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    active BOOLEAN NOT NULL,
+    interval_seconds INTEGER
+  )
+`);
   await pool.query(`ALTER TABLE targets ADD COLUMN IF NOT EXISTS interval_seconds INTEGER DEFAULT 10`);
 }
 
@@ -76,7 +85,7 @@ async function getAllTargets() {
 
 async function addTarget(url, name, intervalSeconds = 10) {
   const res = await pool.query(
-    'INSERT INTO targets (url, name, interval_seconds) VALUES ($1, $2, $3) ON CONFLICT (url) DO NOTHING RETURNING *',
+    'INSERT INTO targets (url, name, active, interval_seconds) VALUES ($1, $2, true, $3);',
     [url, name, intervalSeconds]
   );
   return res.rows[0] || null;
