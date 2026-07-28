@@ -144,6 +144,25 @@
   }
   .filtre-buton:hover { background: #334155; }
   .filtre-buton.aktif { background: #2563eb; color: white; border-color: #2563eb; }
+  .sohbet-buton {
+    position: fixed; bottom: 24px; right: 24px; width: 54px; height: 54px;
+    border-radius: 50%; background: #2563eb; color: white; border: none;
+    font-size: 22px; cursor: pointer; z-index: 200 ;
+  }
+  .sohbet-panel {
+    display: none; position: fixed; bottom: 90px; right: 24px; width: 320px; height: 420px;
+    background: #1e293b; border-radius: 14px; flex-direction: column; overflow: hidden;
+    z-index: 200; border: 1px solid #334155;  
+  } 
+  .sohbet-panel.acik {display: flex;  }
+  .sohbet-mesajlar { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px;}
+  .sohbet-mesaj {max-width: 85%; padding: 8px 12px; border-radius: 10px; font-size: 13px; }
+  .sohbet-mesaj.bot { background: #2563eb; align-self: flex-start; color: #e2e8f0; }
+  .sohbet-mesaj.kullanici { background: #2563eb; align-self: flex-end; color: white; }
+  .sohbet-giris-satiri { display: flex; gap: 6px; padding: 10px; border-top: 1px solid #334155;  }  
+  .sohbet-giris-satiri input { flex: 1; background: #0f172a; border: 1px solid #334155; color: #e2e8f0; padding: 8px; border-radius: 8px;}
+  .sohbet-giris-satiri button { background: #2563eb; color: white; border: none; border: 8px; padding: 0 14px; cursor: pointer; }
+
 </style>
 </head>
 <body>
@@ -210,8 +229,19 @@
       </div>
     </div>
   </div>
-
+    <button class="sohbet-buton" id="sohbetAcButon">💬</button>
+      <div class="sohbet-panel" id="sohbetPanel">
+        <div class="sohbet-mesajlar" id="sohbetMesajlar">
+          <div class="sohbet-mesaj bot">Merhaba! "kaç hedef down" gibi sorular sorabilirsin. </div>
+          </div>
+          <form class="sohbet-giris-satiri" id="sohbetForm">
+            <input type="text" id="sohbetGiris" placeholder="Bir şey sor..." autocomplete="off">
+            <button type="submit">Gönder</button>
+            </form>
+            </div>
+            
   <script>
+
     const YENILEME_SANIYE = 10;
     let kalanSaniye = YENILEME_SANIYE;
     let modalHedefId = null;
@@ -555,6 +585,37 @@
 
     durumlariGetir();
     setInterval(geriSayimGuncelle, 1000);
+    document.getElementById('sohbetAcButon').addEventListener('click' , () => {
+      document.getElementById('sohbetPanel').classList.toggle('acik');
+    });
+    document.getElementById('sohbetForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const giris = document.getElementById('sohbetGiris');
+      const mesaj = giris.value.trim();
+      if (!mesaj) return;
+
+      const kapsayici = document.getElementById('sohbetMesajlar');
+      const kullaniciMesaji = document.createElement('div');
+      kullaniciMesaji.className = 'sohbet-mesaj kullanici' ;
+      kullaniciMesaji.textContent = mesaj;
+      kapsayici.appendChild(kullaniciMesaji);
+      giris.value = '';
+      
+      const cevap = await fetch('/chat', {
+        method: 'POST' ,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: mesaj }),
+      });
+      const veri = await cevap.json();
+
+      const botMesaji = document.createElement('div');
+      botMesaji.className = 'sohbet-mesaj bot';
+      botMesaji.textContent = veri.reply;
+      kapsayici.appendChild(botMesaji);
+      kapsayici.scrollTop = kapsayici.scrollHeight;
+      
+    });
+
   </script>
 </body>
 </html>

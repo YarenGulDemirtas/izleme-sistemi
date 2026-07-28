@@ -67,6 +67,37 @@ app.get('/targets/:id/history', async (req, res) => {
   res.json(gecmis);
 });
 
+app.post('/chat', async (req, res) => {
+  const mesaj = req.body.message.toLowerCase();
+  const hedefler = await getAllTargets();
+  const durumlar = [];
+  for (const hedef of hedefler) {
+    const sonCheck = await getLatestCheck(hedef.url);
+    durumlar.push({
+      name: hedef.name,
+      url: hedef.url,
+      up: sonCheck ? sonCheck.up : null,
+      responseMs: sonCheck ? sonCheck.response_ms : null,
+    });   
+  }
+ let cevap;
+
+ if (mesaj.includes('down') || mesaj.includes('çalışmıyor')) {
+    const dusukler = durumlar.filter((d) => d.up === false);
+    cevap = dusukler.length === 0
+      ? 'Şu an her şey ayakta, down bir hedef yok. '
+      : `Şu an down olanlar: ${dusukler.map((d) => d.name).join(', ')}`;
+ } else if (mesaj.includes('kaç') || mesaj.includes('durum')) {
+    const upSayisi = durumlar.filter((d) => d.up === true).length;
+    cevap = `Toplam ${durumlar.length} hedef var, ${upSayisi} tanesi ayakta. `
+ } else {
+    cevap = 'Şunu sorabilirsin: "kaç hedef down" veya "genel durum nedir".';
+ }
+
+ res.json({reply: cevap });
+});
+
+
 app.listen(PORT, () => {
   console.log(`API ${PORT} portunda çalışıyor: http://localhost:${PORT}/status`);
 });
