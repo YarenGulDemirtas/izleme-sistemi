@@ -84,11 +84,15 @@ async function getAllTargets() {
 }
 
 async function addTarget(url, name, intervalSeconds = 10) {
+  const varMi = await pool.query('SELECT id FROM targets WHERE url = $1' , [url]);
+  if (varMi.rows.length > 0 ) {
+    return null;
+  }
   const res = await pool.query(
-    'INSERT INTO targets (url, name, active, interval_seconds) VALUES ($1, $2, true, $3);',
+    'INSERT INTO targets (url, name, active, interval_seconds) VALUES ($1, $2, true, $3) RETURNING *;',
     [url, name, intervalSeconds]
   );
-  return res.rows[0] || null;
+  return res.rows[0];
 }
 
 async function deleteTarget(id) {
@@ -97,6 +101,11 @@ async function deleteTarget(id) {
 
 async function setTargetActive(id, active) {
   await pool.query('UPDATE targets SET active = $1 WHERE id = $2', [active, id]);
+}
+
+async function updateTargetName(id, name) {
+  const res = await pool.query('UPDATE targets SET name = $1 WHERE id = $2 RETURNING *;', [name, id]);
+  return res.rows[0] || null;
 }
 
 async function getHistoryByTargetId(id, { from, to, limit = 200 } = {}) {
@@ -114,4 +123,4 @@ async function getHistoryByTargetId(id, { from, to, limit = 200 } = {}) {
   return res.rows.reverse();
 }
 
-module.exports = { initDb, saveResult, getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget, getHistoryByTargetId, setTargetActive };
+module.exports = { initDb, saveResult, getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget, getHistoryByTargetId, setTargetActive, updateTargetName };

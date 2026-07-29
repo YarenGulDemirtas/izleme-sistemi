@@ -243,6 +243,7 @@
   <script>
 
     const YENILEME_SANIYE = 10;
+    let sohbetGecmisi = [];
     let kalanSaniye = YENILEME_SANIYE;
     let modalHedefId = null;
     let grafikNesnesi = null;
@@ -601,20 +602,25 @@
       kapsayici.appendChild(kullaniciMesaji);
       giris.value = '';
       
+      sohbetGecmisi.push({ rol: 'kullanici', metin: mesaj });
+
       const cevap = await fetch('/chat', {
         method: 'POST' ,
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: mesaj }),
+        body: JSON.stringify({ message: mesaj, history: sohbetGecmisi.slice(-10) }),
       });
       const veri = await cevap.json();
+
+      sohbetGecmisi.push({ rol: 'bot', metin: veri.reply });
 
       const botMesaji = document.createElement('div');
       botMesaji.className = 'sohbet-mesaj bot';
       botMesaji.textContent = veri.reply;
       kapsayici.appendChild(botMesaji);
       kapsayici.scrollTop = kapsayici.scrollHeight;
-      
+      durumlariGetir();
     });
+
 
   </script>
 </body>
