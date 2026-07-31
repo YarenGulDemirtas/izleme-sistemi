@@ -108,6 +108,16 @@ async function updateTargetName(id, name) {
   return res.rows[0] || null;
 }
 
+async function updateTargetInterval(id, intervalSeconds) {
+  const res = await pool.query('UPDATE targets SET interval_seconds = $1 WHERE id = $2 RETURNING *;', [intervalSeconds, id]);
+  return res.rows[0] || null;
+}
+
+async function updateTargetUrl(id, url) {
+  const res = await pool.query('UPDATE targets SET url = $1 WHERE id = $2 RETURNING *;', [url, id]);
+  return res.rows[0] || null;
+}
+
 async function getHistoryByTargetId(id, { from, to, limit = 200 } = {}) {
   const res = await pool.query(
     `SELECT c.up, c.response_ms, c.checked_at
@@ -123,4 +133,4 @@ async function getHistoryByTargetId(id, { from, to, limit = 200 } = {}) {
   return res.rows.reverse();
 }
 
-module.exports = { initDb, saveResult, getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget, getHistoryByTargetId, setTargetActive, updateTargetName };
+module.exports = { initDb, saveResult, getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget, getHistoryByTargetId, setTargetActive, updateTargetName, updateTargetInterval, updateTargetUrl };

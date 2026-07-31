@@ -1,7 +1,7 @@
 require('dotenv').config({ quiet: true });
 const express = require('express');
 const { execFile } = require('child_process');
-const { getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget, getHistoryByTargetId, setTargetActive, updateTargetName } = require('./database');
+const { getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget, getHistoryByTargetId, setTargetActive, updateTargetName, updateTargetInterval, updateTargetUrl } = require('./database');
 const app = express();
 app.use(express.json());
 app.use(express.static('public'));
@@ -22,6 +22,8 @@ Sistemin API'si http://localhost:3000 adresinde çalışıyor. Kullanabileceğin
 - DELETE /targets/:id : hedefi siler
 - PATCH /targets/:id/active  body: {"active": true|false} : duraklat/başlat
 - PATCH /targets/:id/name  body: {"name": "..."} : ismini değiştirir
+- PATCH /targets/:id/interval  body: {"interval": 15} : kontrol sıklığını (saniye) değiştirir
+- PATCH /targets/:id/url  body: {"url": "..."} : hedefin adresini değiştirir
 
 Kullanıcı bir site eklemek istiyor ama tam URL vermediyse (sadece isim/açıklama verdiyse), web'de arama yaparak doğru URL'yi bul, sonra curl ile POST /targets isteği atarak gerçekten ekle. Silme/isim değiştirme/durdurma isteklerinde de ilgili endpoint'i curl ile gerçekten çağır (id'yi aşağıdaki listeden bul) — sadece "yaptım" deme, gerçekten yap.
 
@@ -113,6 +115,22 @@ app.patch('/targets/:id/name', async (req, res) => {
   res.json(guncellenen);
 });
 
+app.patch('/targets/:id/interval', async (req, res) => {
+  const { interval } = req.body;
+  const intervalSeconds = interval && interval >= 5 ? Number(interval) : 10;
+  const guncellenen = await updateTargetInterval(req.params.id, intervalSeconds);
+  res.json(guncellenen);
+});
+
+app.patch('/targets/:id/url', async (req, res) => {
+  const { url } = req.body;
+  if (!url) {
+    return res.status(400).json({ error: 'url zorunlu' });
+  }
+  const guncellenen = await updateTargetUrl(req.params.id, url);
+  res.json(guncellenen);
+});
+
 app.get('/targets/:id/history', async (req, res) => {
   const { from, to } = req.query;
   const gecmis = await getHistoryByTargetId(req.params.id, { from, to });
@@ -174,6 +192,18 @@ app.post('/chat', async (req, res) => {
     } else {
       cevap = 'Hangi Siteyi duraklatmak istediğini anlayamadım. ';
     }
+ } else if (/\d+\s*saniye/.test(mesaj)) {
+  const hedef = hedefler.find((h) => mesaj.includes(h.name.toLowerCase()) || mesaj.includes(h.url.toLowerCase()));
+  const sayiEslesme = mesaj.match(/(\d+)\s*saniye/);
+  if (hedef && sayiEslesme) {
+    const yeniSaniye = Number(sayiEslesme[1]);
+    await updateTargetInterval(hedef.id, yeniSaniye);
+    cevap = `${hedef.name} için kontrol aralığı ${yeniSaniye} saniyeye güncellendi.`;
+  } else if (!hedef) {
+    cevap = 'Hangi sitenin kontrol aralığını değiştirmek istediğini anlayamadım, site adını da yazar mısın?';
+  } else {
+    cevap = 'Kaç saniyede bir kontrol edilsin, sayı olarak yazar mısın?';
+  }
  } else if (mesaj.includes('başlat') || mesaj.includes('devam et')) {
   const hedef = hedefler.find((h) => mesaj.includes(h.name.toLowerCase()) || mesaj.includes(h.url.toLowerCase())) ;
     if (hedef) {
