@@ -36,6 +36,30 @@
   }
   .sayfa { max-width: 1280px; margin: 0 auto; }
 
+  /* --- Giriş ekranı --- */
+  .giris-ekrani {
+    position: fixed; inset: 0; background: var(--bg); z-index: 500;
+    display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .giris-kutu {
+    background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
+    padding: 32px; width: 100%; max-width: 360px; box-shadow: var(--shadow);
+  }
+  .giris-kutu .marka { justify-content: center; margin-bottom: 18px; }
+  .giris-kutu h2 { margin: 0 0 4px 0; font-size: 20px; text-align: center; }
+  .giris-kutu p.aciklama { margin: 0 0 20px 0; color: var(--text-dim); font-size: 13px; text-align: center; }
+  .giris-kutu .hata-mesaji { color: #fb7185; font-size: 12px; margin-top: 4px; min-height: 16px; }
+  .giris-degistir { text-align: center; margin-top: 16px; font-size: 12px; color: var(--text-dim); }
+  .giris-degistir a { color: var(--accent-2); cursor: pointer; text-decoration: none; }
+  .giris-degistir a:hover { text-decoration: underline; }
+
+  /* --- Kullanıcı bilgisi / rol --- */
+  .kullanici-bilgisi { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--text-dim); }
+  .rol-rozet { font-size: 10px; font-weight: 700; padding: 3px 9px; border-radius: 20px; letter-spacing: 0.4px; background: var(--accent-soft); color: var(--accent-2); text-transform: uppercase; }
+  .cikis-buton { background: none; border: 1px solid var(--border); color: var(--text-dim); border-radius: var(--radius-sm); padding: 6px 12px; font-size: 12px; cursor: pointer; }
+  .cikis-buton:hover { color: var(--text); border-color: var(--text-dim); }
+  body.viewer-modu .sadece-yonetici { display: none !important; }
+
   /* --- Header --- */
   .ust-bar {
     display: flex; justify-content: space-between; align-items: center;
@@ -101,7 +125,7 @@
     padding: 10px 14px 10px 34px; border-radius: var(--radius-sm); font-size: 13px;
   }
   .arama-kutusu input:focus { outline: none; border-color: var(--accent); }
-  #siralamaSecim {
+  #siralamaSecim, #etiketSecim {
     background: var(--panel); border: 1px solid var(--border); color: var(--text);
     padding: 10px 14px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer;
   }
@@ -133,6 +157,7 @@
   .kart.ayakta { border-left-color: var(--success); }
   .kart.coktu { border-left-color: var(--danger); }
   .kart.bekleniyor { border-left-color: var(--warning); }
+  .kart.esikte { border-left-color: var(--warning); }
   .kart.secili { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft), var(--shadow); }
   .kart-ust {
     display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; gap: 8px;
@@ -149,10 +174,12 @@
   .sag-ust { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
   .rozet {
     font-size: 10.5px; font-weight: 700; padding: 3px 9px; border-radius: 20px; letter-spacing: 0.4px;
+    white-space: nowrap;
   }
   .rozet.ayakta { background: var(--success-soft); color: #4ade80; }
   .rozet.coktu { background: var(--danger-soft); color: #fb7185; }
   .rozet.bekleniyor { background: var(--warning-soft); color: #fbbf24; }
+  .rozet.esikte { background: var(--warning-soft); color: #fbbf24; }
   .rozet.duraklatildi { background: rgba(148,163,184,0.15); color: #94a3b8; }
   .sil-buton, .duraklat-buton, .duzenle-buton {
     background: none; border: none; color: var(--text-faint); font-size: 14px; cursor: pointer; padding: 2px 6px;
@@ -160,12 +187,16 @@
   }
   .sil-buton:hover { color: var(--danger); }
   .duraklat-buton:hover, .duzenle-buton:hover { color: var(--text); }
-  .tcp-rozet, .siklik-rozet {
+  .tcp-rozet, .siklik-rozet, .etiket-rozet, .ssl-rozet {
     font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 20px; letter-spacing: 0.4px;
   }
   .tcp-rozet.tcp-ok { background: var(--success-soft); color: #4ade80; }
   .tcp-rozet.tcp-hata { background: var(--danger-soft); color: #fb7185; }
   .siklik-rozet { background: rgba(100,116,139,0.15); color: var(--text-dim); }
+  .etiket-rozet { background: rgba(129,140,248,0.15); color: var(--accent-2); }
+  .ssl-rozet.ssl-iyi { background: var(--success-soft); color: #4ade80; }
+  .ssl-rozet.ssl-uyari { background: var(--warning-soft); color: #fbbf24; }
+  .ssl-rozet.ssl-kritik { background: var(--danger-soft); color: #fb7185; }
   .kart.duraklatildi { border-left-color: var(--text-faint); opacity: 0.7; }
   .heartbeat { display: flex; gap: 2px; margin-top: 12px; height: 24px; align-items: flex-end; overflow: hidden; }
   .heartbeat .cubuk { flex: 1; border-radius: 2px; min-width: 3px; }
@@ -209,6 +240,7 @@
     background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: white; border: none;
     padding: 10px 18px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; font-weight: 600;
   }
+  .alan-etiketi { font-size: 11px; color: var(--text-dim); margin: 4px 0 -4px 2px; }
 
   .uptime-ozet { display: flex; gap: 24px; margin-bottom: 18px; flex-wrap: wrap; }
   .uptime-ozet .istatistik { text-align: center; }
@@ -217,7 +249,7 @@
 
   .grafik-kutu { margin-bottom: 20px; background: var(--bg); border-radius: var(--radius-sm); padding: 14px; border: 1px solid var(--border); }
 
-  .detay-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 20px; }
+  .detay-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 20px; }
   .detay-grid .oge { text-align: center; background: var(--bg); padding: 10px 4px; border-radius: var(--radius-sm); border: 1px solid var(--border); }
   .detay-grid .deger { font-size: 15px; font-weight: 600; font-family: ui-monospace, monospace; }
   .detay-grid .etiket { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 4px; }
@@ -328,6 +360,25 @@
 <body>
   <div class="toast-alani" id="toastAlani"></div>
 
+  <div class="giris-ekrani" id="girisEkrani" style="display:none;">
+    <div class="giris-kutu">
+      <div class="marka">
+        <div class="logo">◈</div>
+      </div>
+      <h2 id="girisBaslik">Giriş Yap</h2>
+      <p class="aciklama" id="girisAciklama">İzleme paneline erişmek için giriş yap.</p>
+      <form class="ekle-form" id="girisForm">
+        <input type="text" id="girisKullaniciAdi" placeholder="Kullanıcı adı" required autocomplete="username">
+        <input type="password" id="girisSifre" placeholder="Parola (en az 6 karakter)" required autocomplete="current-password" minlength="6">
+        <button type="submit" id="girisGonderButon">Giriş Yap</button>
+        <div class="hata-mesaji" id="girisHata"></div>
+      </form>
+      <div class="giris-degistir">
+        <span id="girisAltMetin">Hesabın yok mu?</span> <a id="girisModDegistir">Kayıt ol</a>
+      </div>
+    </div>
+  </div>
+
   <div class="sayfa">
     <header class="ust-bar">
       <div class="marka">
@@ -339,7 +390,12 @@
       </div>
       <div class="ust-sag">
         <div class="geri-sayim"><span class="canli-nokta"></span> <span id="geriSayim">Yenileniyor...</span></div>
-        <button class="birincil-buton" id="monitorEkleAcButon">+ Monitor Ekle</button>
+        <button class="birincil-buton sadece-yonetici" id="monitorEkleAcButon">+ Monitor Ekle</button>
+        <div class="kullanici-bilgisi" id="kullaniciBilgisi" style="display:none;">
+          <span id="kullaniciAdGoster"></span>
+          <span class="rol-rozet" id="rolRozet"></span>
+          <button class="cikis-buton" id="cikisButon">Çıkış</button>
+        </div>
       </div>
     </header>
 
@@ -350,6 +406,9 @@
         <span class="arama-ikon">⌕</span>
         <input type="text" id="aramaGiris" placeholder="Site adı veya adresine göre ara...">
       </div>
+      <select id="etiketSecim">
+        <option value="">Tüm etiketler</option>
+      </select>
       <select id="siralamaSecim">
         <option value="varsayilan">Varsayılan sıralama</option>
         <option value="isim">İsme göre (A-Z)</option>
@@ -371,6 +430,10 @@
           <input type="url" id="yeniUrl" placeholder="https://ornek.com" required>
           <input type="text" id="yeniIsim" placeholder="Site adı (opsiyonel)">
           <input type="number" id="yeniSiklik" placeholder="Kontrol sıklığı (saniye)" min="5" value="10">
+          <input type="text" id="yeniEtiket" placeholder="Etiket (opsiyonel, örn: kurumsal)">
+          <input type="text" id="yeniIcerikAnahtari" placeholder="Beklenen içerik anahtar kelimesi (opsiyonel)">
+          <div class="alan-etiketi">Kaç art arda başarısız denemeden sonra "ÇÖKTÜ" sayılsın?</div>
+          <input type="number" id="yeniEsik" placeholder="Eşik (varsayılan: 1)" min="1" value="1">
           <button type="submit">Ekle</button>
         </form>
       </div>
@@ -381,7 +444,7 @@
         <div class="modal-ust">
           <div>
             <h2>Site Düzenle</h2>
-            <p>İsim, adres ya da kontrol sıklığını güncelle</p>
+            <p>İsim, adres, etiket, içerik kontrolü ve eşik ayarlarını güncelle</p>
           </div>
           <button class="modal-kapat" id="duzenleModalKapat">✕</button>
         </div>
@@ -389,6 +452,10 @@
           <input type="text" id="duzenleIsim" placeholder="Site adı">
           <input type="url" id="duzenleUrl" placeholder="https://ornek.com" required>
           <input type="number" id="duzenleSiklik" placeholder="Kontrol sıklığı (saniye)" min="5">
+          <input type="text" id="duzenleEtiket" placeholder="Etiket (opsiyonel)">
+          <input type="text" id="duzenleIcerikAnahtari" placeholder="Beklenen içerik anahtar kelimesi (opsiyonel)">
+          <div class="alan-etiketi">Kaç art arda başarısız denemeden sonra "ÇÖKTÜ" sayılsın?</div>
+          <input type="number" id="duzenleEsik" placeholder="Eşik" min="1">
           <button type="submit">Kaydet</button>
         </form>
       </div>
@@ -400,7 +467,7 @@
         <div class="bos-durum" id="bosDurum" style="display:none;">
           <div class="bos-ikon">◈</div>
           <p>Henüz izlenen bir site yok.</p>
-          <button class="birincil-buton" id="bosEkleButon">+ İlk siteni ekle</button>
+          <button class="birincil-buton sadece-yonetici" id="bosEkleButon">+ İlk siteni ekle</button>
         </div>
       </div>
 
@@ -431,6 +498,7 @@
             <p class="bolum-baslik">Zaman aralığı</p>
             <div class="filtre-butonlar-satiri">
               <button class="filtre-buton" data-filtre="son1saat">Son 1 saat</button>
+              <button class="filtre-buton" data-filtre="son24saat">Son 24 saat</button>
               <button class="filtre-buton" data-filtre="son6saat">Son 6 saat</button>
               <button class="filtre-buton" data-filtre="bugun">Bugün</button>
               <button class="filtre-buton aktif" data-filtre="tumu">Tümü</button>
@@ -466,7 +534,11 @@
     let sonVeriler = [];
     let aramaMetni = '';
     let siralamaTuru = 'varsayilan';
+    let etiketFiltresi = '';
     let duzenlenecekId = null;
+    let mevcutKullanici = null;
+    let girisModu = 'giris';
+    let yenilemeZamanlayici = null;
 
     function toastGoster(mesaj, tur) {
       const alan = document.getElementById('toastAlani');
@@ -495,8 +567,110 @@
       });
     }
 
+    // --- Kimlik doğrulama ---
+    async function apiFetch(url, opts) {
+      const cevap = await fetch(url, opts);
+      if (cevap.status === 401) {
+        girisEkraniniGoster();
+        throw new Error('Giriş gerekli');
+      }
+      return cevap;
+    }
+
+    function girisEkraniniGoster() {
+      if (yenilemeZamanlayici) { clearInterval(yenilemeZamanlayici); yenilemeZamanlayici = null; }
+      document.getElementById('girisEkrani').style.display = 'flex';
+      document.getElementById('kullaniciBilgisi').style.display = 'none';
+    }
+
+    function girisEkraniniGizle() {
+      document.getElementById('girisEkrani').style.display = 'none';
+    }
+
+    function girisModunuUygula() {
+      const baslik = document.getElementById('girisBaslik');
+      const gonderButon = document.getElementById('girisGonderButon');
+      const altMetin = document.getElementById('girisAltMetin');
+      const degistirLink = document.getElementById('girisModDegistir');
+      if (girisModu === 'giris') {
+        baslik.textContent = 'Giriş Yap';
+        document.getElementById('girisAciklama').textContent = 'İzleme paneline erişmek için giriş yap.';
+        gonderButon.textContent = 'Giriş Yap';
+        altMetin.textContent = 'Hesabın yok mu?';
+        degistirLink.textContent = 'Kayıt ol';
+      } else {
+        baslik.textContent = 'Kayıt Ol';
+        document.getElementById('girisAciklama').textContent = 'İlk kayıt olan kullanıcı otomatik olarak yönetici olur.';
+        gonderButon.textContent = 'Kayıt Ol';
+        altMetin.textContent = 'Zaten hesabın var mı?';
+        degistirLink.textContent = 'Giriş yap';
+      }
+      document.getElementById('girisHata').textContent = '';
+    }
+
+    document.getElementById('girisModDegistir').addEventListener('click', () => {
+      girisModu = girisModu === 'giris' ? 'kayit' : 'giris';
+      girisModunuUygula();
+    });
+
+    document.getElementById('girisForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('girisKullaniciAdi').value.trim();
+      const password = document.getElementById('girisSifre').value;
+      const hataAlani = document.getElementById('girisHata');
+      hataAlani.textContent = '';
+      const uc = girisModu === 'giris' ? '/auth/login' : '/auth/register';
+      try {
+        const cevap = await fetch(uc, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username, password }),
+        });
+        const veri = await cevap.json();
+        if (!cevap.ok) {
+          hataAlani.textContent = veri.error || 'Bir şeyler ters gitti.';
+          return;
+        }
+        mevcutKullanici = veri;
+        document.getElementById('girisSifre').value = '';
+        uygulamayiBaslat();
+      } catch (err) {
+        hataAlani.textContent = 'Sunucuya ulaşılamadı.';
+      }
+    });
+
+    document.getElementById('cikisButon').addEventListener('click', async () => {
+      await fetch('/auth/logout', { method: 'POST' });
+      mevcutKullanici = null;
+      location.reload();
+    });
+
+    function uygulamayiBaslat() {
+      girisEkraniniGizle();
+      document.body.classList.toggle('viewer-modu', mevcutKullanici.role !== 'admin');
+      document.getElementById('kullaniciBilgisi').style.display = 'flex';
+      document.getElementById('kullaniciAdGoster').textContent = mevcutKullanici.username;
+      document.getElementById('rolRozet').textContent = mevcutKullanici.role === 'admin' ? 'Yönetici' : 'Görüntüleyici';
+      kalanSaniye = YENILEME_SANIYE;
+      durumlariGetir();
+      if (yenilemeZamanlayici) clearInterval(yenilemeZamanlayici);
+      yenilemeZamanlayici = setInterval(geriSayimGuncelle, 1000);
+    }
+
+    async function oturumKontrolEt() {
+      const cevap = await fetch('/auth/me');
+      const veri = await cevap.json();
+      if (veri) {
+        mevcutKullanici = veri;
+        uygulamayiBaslat();
+      } else {
+        girisModunuUygula();
+        girisEkraniniGoster();
+      }
+    }
+
     async function gecmisGetir(id) {
-      const cevap = await fetch(`/targets/${id}/history`);
+      const cevap = await apiFetch(`/targets/${id}/history`);
       return cevap.json();
     }
 
@@ -505,13 +679,15 @@
       const simdi = new Date();
       if (aktifFiltre === 'son1saat') {
         params.set('from', new Date(simdi.getTime() - 60 * 60 * 1000).toISOString());
+      } else if (aktifFiltre === 'son24saat') {
+        params.set('from', new Date(simdi.getTime() - 24 * 60 * 60 * 1000).toISOString());
       } else if (aktifFiltre === 'son6saat') {
         params.set('from', new Date(simdi.getTime() - 6 * 60 * 60 * 1000).toISOString());
       } else if (aktifFiltre === 'bugun') {
         const gunBaslangic = new Date(simdi.getFullYear(), simdi.getMonth(), simdi.getDate());
         params.set('from', gunBaslangic.toISOString());
       }
-      const cevap = await fetch(`/targets/${modalHedefId}/history?${params}`);
+      const cevap = await apiFetch(`/targets/${modalHedefId}/history?${params}`);
       return cevap.json();
     }
 
@@ -552,6 +728,13 @@
         ? Math.round(sureler.reduce((a, b) => a + b, 0) / sureler.length)
         : null;
 
+      let inisSayisi = 0;
+      let oncekiDurum = null;
+      gecmis.forEach(k => {
+        if (oncekiDurum === true && k.up === false) inisSayisi++;
+        oncekiDurum = k.up;
+      });
+
       document.getElementById('modalUptimeOzet').innerHTML = `
         <div class="istatistik">
           <div class="buyuk-sayi">${toplam > 0 ? yuzde + '%' : '-'}</div>
@@ -564,6 +747,10 @@
         <div class="istatistik">
           <div class="buyuk-sayi">${toplam}</div>
           <div class="kucuk-etiket">Kontrol Sayısı</div>
+        </div>
+        <div class="istatistik">
+          <div class="buyuk-sayi">${inisSayisi}</div>
+          <div class="kucuk-etiket">İniş Sayısı</div>
         </div>
       `;
     }
@@ -664,6 +851,17 @@
       });
     }
 
+    function detayGridDoldur(hedef) {
+      const sslDeger = hedef.sslDaysLeft !== null && hedef.sslDaysLeft !== undefined ? hedef.sslDaysLeft + ' gün' : '-';
+      document.getElementById('modalDetayGrid').innerHTML = `
+        <div class="oge"><div class="deger">${sureYaz(hedef.dnsMs)}</div><div class="etiket">DNS</div></div>
+        <div class="oge"><div class="deger">${sureYaz(hedef.tcpMs)}</div><div class="etiket">TCP</div></div>
+        <div class="oge"><div class="deger">${sureYaz(hedef.tlsMs)}</div><div class="etiket">TLS</div></div>
+        <div class="oge"><div class="deger">${sureYaz(hedef.ttfbMs)}</div><div class="etiket">TTFB</div></div>
+        <div class="oge"><div class="deger">${sslDeger}</div><div class="etiket">SSL Süresi</div></div>
+      `;
+    }
+
     function detayGoster(hedef, gecmis, kartEl) {
       modalHedefId = hedef.id;
       aktifFiltre = 'tumu';
@@ -672,15 +870,9 @@
       if (tumuBtn) tumuBtn.classList.add('aktif');
 
       document.getElementById('modalBaslik').textContent = hedef.name || hedef.url;
-      document.getElementById('modalUrl').textContent = `${hedef.url} · her ${hedef.intervalSeconds || 10} saniyede bir kontrol ediliyor`;
+      document.getElementById('modalUrl').textContent = `${hedef.url} · her ${hedef.intervalSeconds || 10} saniyede bir kontrol ediliyor` + (hedef.tag ? ` · ${hedef.tag}` : '');
 
-      document.getElementById('modalDetayGrid').innerHTML = `
-        <div class="oge"><div class="deger">${sureYaz(hedef.dnsMs)}</div><div class="etiket">DNS</div></div>
-        <div class="oge"><div class="deger">${sureYaz(hedef.tcpMs)}</div><div class="etiket">TCP</div></div>
-        <div class="oge"><div class="deger">${sureYaz(hedef.tlsMs)}</div><div class="etiket">TLS</div></div>
-        <div class="oge"><div class="deger">${sureYaz(hedef.ttfbMs)}</div><div class="etiket">TTFB</div></div>
-      `;
-
+      detayGridDoldur(hedef);
       modalIcerigiDoldur(gecmis);
 
       document.getElementById('icerikAlani').classList.add('detay-acik');
@@ -719,21 +911,39 @@
       const isim = document.getElementById('duzenleIsim').value;
       const url = document.getElementById('duzenleUrl').value;
       const siklik = document.getElementById('duzenleSiklik').value;
+      const etiket = document.getElementById('duzenleEtiket').value;
+      const icerikAnahtari = document.getElementById('duzenleIcerikAnahtari').value;
+      const esik = document.getElementById('duzenleEsik').value;
 
-      await fetch(`/targets/${duzenlenecekId}/name`, {
+      await apiFetch(`/targets/${duzenlenecekId}/name`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: isim }),
       });
-      await fetch(`/targets/${duzenlenecekId}/url`, {
+      await apiFetch(`/targets/${duzenlenecekId}/url`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ url }),
       });
-      await fetch(`/targets/${duzenlenecekId}/interval`, {
+      await apiFetch(`/targets/${duzenlenecekId}/interval`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ interval: siklik ? Number(siklik) : 10 }),
+      });
+      await apiFetch(`/targets/${duzenlenecekId}/tag`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ tag: etiket }),
+      });
+      await apiFetch(`/targets/${duzenlenecekId}/keyword`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expectedKeyword: icerikAnahtari }),
+      });
+      await apiFetch(`/targets/${duzenlenecekId}/threshold`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ failThreshold: esik ? Number(esik) : 1 }),
       });
 
       document.getElementById('duzenleModalArkaplan').classList.remove('acik');
@@ -752,9 +962,21 @@
       } else if (hedef.up === null || hedef.up === undefined) {
         durumSinifi = 'bekleniyor';
         durumMetni = 'BEKLENİYOR';
+      } else if (hedef.confirmedDown) {
+        durumSinifi = 'coktu';
+        durumMetni = 'ÇÖKTÜ';
+      } else if (hedef.up === false && hedef.failThreshold > 1 && hedef.consecutiveFails > 0) {
+        durumSinifi = 'esikte';
+        durumMetni = `İZLENİYOR (${hedef.consecutiveFails}/${hedef.failThreshold})`;
       } else {
         durumSinifi = hedef.up ? 'ayakta' : 'coktu';
         durumMetni = hedef.up ? 'AYAKTA' : 'ÇÖKTÜ';
+      }
+
+      let sslRozetSinif = 'ssl-iyi';
+      if (hedef.sslDaysLeft !== null && hedef.sslDaysLeft !== undefined) {
+        if (hedef.sslDaysLeft < 7) sslRozetSinif = 'ssl-kritik';
+        else if (hedef.sslDaysLeft < 30) sslRozetSinif = 'ssl-uyari';
       }
 
       const kart = document.createElement('div');
@@ -772,8 +994,10 @@
           <div class="kart-rozetler">
             ${hedef.active ? `<span class="tcp-rozet ${hedef.tcpUp ? 'tcp-ok' : 'tcp-hata'}" title="TCP bağlantısı ${hedef.tcpUp ? 'başarılı' : 'başarısız'}">TCP</span>` : ''}
             ${hedef.active ? `<span class="siklik-rozet" title="Kontrol sıklığı">${hedef.intervalSeconds || 10}sn</span>` : ''}
+            ${hedef.tag ? `<span class="etiket-rozet" title="Etiket">${hedef.tag}</span>` : ''}
+            ${(hedef.sslDaysLeft !== null && hedef.sslDaysLeft !== undefined) ? `<span class="ssl-rozet ${sslRozetSinif}" title="SSL sertifikası kalan süre">SSL ${hedef.sslDaysLeft}g</span>` : ''}
           </div>
-          <div class="kart-eylemler">
+          <div class="kart-eylemler sadece-yonetici">
             <button class="duzenle-buton" title="Düzenle">✎</button>
             <button class="duraklat-buton" title="${hedef.active ? 'Duraklat' : 'Devam Et'}">${hedef.active ? '⏸' : '▶'}</button>
             <button class="sil-buton" title="Sil">✕</button>
@@ -797,6 +1021,9 @@
         document.getElementById('duzenleIsim').value = hedef.name || '';
         document.getElementById('duzenleUrl').value = hedef.url;
         document.getElementById('duzenleSiklik').value = hedef.intervalSeconds || 10;
+        document.getElementById('duzenleEtiket').value = hedef.tag || '';
+        document.getElementById('duzenleIcerikAnahtari').value = hedef.expectedKeyword || '';
+        document.getElementById('duzenleEsik').value = hedef.failThreshold || 1;
         document.getElementById('duzenleModalArkaplan').classList.add('acik');
       });
 
@@ -804,7 +1031,7 @@
       silButon.addEventListener('click', async (e) => {
         e.stopPropagation();
         if (!confirm(`${hedef.name || hedef.url} silinsin mi?`)) return;
-        await fetch(`/targets/${hedef.id}`, { method: 'DELETE' });
+        await apiFetch(`/targets/${hedef.id}`, { method: 'DELETE' });
         toastGoster(`${hedef.name || hedef.url} silindi.`, 'basari');
         durumlariGetir();
       });
@@ -812,7 +1039,7 @@
       const duraklatButon = kart.querySelector('.duraklat-buton');
       duraklatButon.addEventListener('click', async (e) => {
         e.stopPropagation();
-        await fetch(`/targets/${hedef.id}/active`, {
+        await apiFetch(`/targets/${hedef.id}/active`, {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ active: !hedef.active }),
@@ -826,8 +1053,8 @@
 
     function istatistikleriCiz(veriler) {
       const aktifler = veriler.filter(h => h.active);
-      const ayakta = aktifler.filter(h => h.up === true).length;
-      const coktu = aktifler.filter(h => h.up === false).length;
+      const ayakta = aktifler.filter(h => h.up === true && !h.confirmedDown).length;
+      const coktu = aktifler.filter(h => h.confirmedDown || (h.up === false && !(h.failThreshold > 1 && h.consecutiveFails > 0 && !h.confirmedDown))).length;
       const bekleyen = aktifler.filter(h => h.up === null || h.up === undefined).length;
       const duraklatilan = veriler.length - aktifler.length;
       const sureler = aktifler.filter(h => h.up === true && h.responseMs != null).map(h => h.responseMs);
@@ -843,6 +1070,14 @@
       `;
     }
 
+    function etiketSecimGuncelle() {
+      const secim = document.getElementById('etiketSecim');
+      const mevcutSecim = secim.value;
+      const etiketler = Array.from(new Set(sonVeriler.map(h => h.tag).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'tr'));
+      secim.innerHTML = '<option value="">Tüm etiketler</option>' + etiketler.map(e => `<option value="${e}">${e}</option>`).join('');
+      if (etiketler.includes(mevcutSecim)) secim.value = mevcutSecim;
+    }
+
     async function listeyiCiz() {
       const kapsayici = document.getElementById('hedefler');
       kapsayici.innerHTML = '';
@@ -854,6 +1089,10 @@
         liste = liste.filter(h =>
           (h.name || '').toLowerCase().includes(arama) || h.url.toLowerCase().includes(arama)
         );
+      }
+
+      if (etiketFiltresi) {
+        liste = liste.filter(h => h.tag === etiketFiltresi);
       }
 
       if (siralamaTuru === 'isim') {
@@ -886,30 +1125,35 @@
       siralamaTuru = e.target.value;
       listeyiCiz();
     });
+    document.getElementById('etiketSecim').addEventListener('change', (e) => {
+      etiketFiltresi = e.target.value;
+      listeyiCiz();
+    });
 
     async function durumlariGetir() {
-      const cevap = await fetch('/status');
+      let cevap;
+      try {
+        cevap = await apiFetch('/status');
+      } catch (err) {
+        return;
+      }
       const veriler = await cevap.json();
       sonVeriler = veriler;
 
       const aktifHedefler = veriler.filter(h => h.active);
-      const ayaktaSayisi = aktifHedefler.filter(h => h.up).length;
+      const ayaktaSayisi = aktifHedefler.filter(h => h.up && !h.confirmedDown).length;
       const duraklatilanSayisi = veriler.length - aktifHedefler.length;
       document.getElementById('ozet').textContent = `${ayaktaSayisi}/${aktifHedefler.length} site ayakta` + (duraklatilanSayisi > 0 ? ` · ${duraklatilanSayisi} duraklatıldı` : '');
 
       istatistikleriCiz(veriler);
+      etiketSecimGuncelle();
       await listeyiCiz();
       kartlardaSeciliyiIsaretle();
 
       if (modalHedefId) {
         const guncelHedef = veriler.find(h => h.id === modalHedefId);
         if (guncelHedef) {
-          document.getElementById('modalDetayGrid').innerHTML = `
-            <div class="oge"><div class="deger">${sureYaz(guncelHedef.dnsMs)}</div><div class="etiket">DNS</div></div>
-            <div class="oge"><div class="deger">${sureYaz(guncelHedef.tcpMs)}</div><div class="etiket">TCP</div></div>
-            <div class="oge"><div class="deger">${sureYaz(guncelHedef.tlsMs)}</div><div class="etiket">TLS</div></div>
-            <div class="oge"><div class="deger">${sureYaz(guncelHedef.ttfbMs)}</div><div class="etiket">TTFB</div></div>
-          `;
+          detayGridDoldur(guncelHedef);
         }
         const gecmis = await gecmisFiltreliGetir();
         modalIcerigiDoldur(gecmis);
@@ -933,10 +1177,13 @@
       const url = document.getElementById('yeniUrl').value;
       const name = document.getElementById('yeniIsim').value;
       const interval = document.getElementById('yeniSiklik').value;
-      const cevap = await fetch('/targets', {
+      const tag = document.getElementById('yeniEtiket').value;
+      const expectedKeyword = document.getElementById('yeniIcerikAnahtari').value;
+      const failThreshold = document.getElementById('yeniEsik').value;
+      const cevap = await apiFetch('/targets', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ url, name, interval: interval ? Number(interval) : 10 })
+        body: JSON.stringify({ url, name, interval: interval ? Number(interval) : 10, tag, expectedKeyword, failThreshold: failThreshold ? Number(failThreshold) : 1 })
       });
       if (cevap.status === 409) {
         toastGoster('Bu adres zaten listede var.', 'hata');
@@ -946,12 +1193,14 @@
       document.getElementById('yeniUrl').value = '';
       document.getElementById('yeniIsim').value = '';
       document.getElementById('yeniSiklik').value = '10';
+      document.getElementById('yeniEtiket').value = '';
+      document.getElementById('yeniIcerikAnahtari').value = '';
+      document.getElementById('yeniEsik').value = '1';
       document.getElementById('ekleModalArkaplan').classList.remove('acik');
       durumlariGetir();
     });
 
-    durumlariGetir();
-    setInterval(geriSayimGuncelle, 1000);
+    oturumKontrolEt();
 
     document.getElementById('sohbetAcButon').addEventListener('click', () => {
       document.getElementById('sohbetPanel').classList.toggle('acik');
@@ -995,7 +1244,7 @@
       yaziyorGosterildi();
 
       try {
-        const cevap = await fetch('/chat', {
+        const cevap = await apiFetch('/chat', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ message: mesaj, history: sohbetGecmisi.slice(-10) }),

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "izleme-sistemi": {
+      "command": "node",
+      "args": ["/Users/yaren/Desktop/izleme-sistemi/mcp-server.js"]
+    }
+  }
+}

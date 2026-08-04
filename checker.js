@@ -3,7 +3,9 @@ const https = require('https');
 const net = require('net');
 const { URL } = require('url');
 
-function checkHttp(urlStr) {
+const MAX_GOVDE_BOYUTU = 200 * 1024; // icerik kontrolu icin en fazla 200KB okunur
+
+function checkHttp(urlStr, expectedKeyword) {
   return new Promise((resolve) => {
     let bitirildi = false;
     function bitir(sonuc) {
@@ -19,29 +21,39 @@ function checkHttp(urlStr) {
       return bitir({
         up: false, statusCode: null, responseMs: null,
         dnsMs: null, tcpMs: null, tlsMs: null, ttfbMs: null,
+        sslDaysLeft: null, keywordOk: null,
         error: 'Geçersiz URL',
       });
     }
 
     const modul = url.protocol === 'https:' ? https : http;
     const baslangic = Date.now();
-    let dnsAn = null, tcpAn = null, tlsAn = null;
+    let dnsAn = null, tcpAn = null, tlsAn = null, sslGunKaldi = null;
 
     const istek = modul.get(urlStr, { timeout: 5000 }, (yanit) => {
       const ilkBaytAn = Date.now();
-      yanit.on('data', () => {});
+      let govde = '';
+      yanit.on('data', (parca) => {
+        if (expectedKeyword && govde.length < MAX_GOVDE_BOYUTU) {
+          govde += parca.toString('utf8');
+        }
+      });
       yanit.on('end', () => {
         const bitisAn = Date.now();
         const baglantiAn = tlsAn || tcpAn || baslangic;
+        const httpUp = yanit.statusCode < 400;
+        const keywordOk = expectedKeyword ? govde.includes(expectedKeyword) : null;
         bitir({
-          up: yanit.statusCode < 400,
+          up: httpUp && (keywordOk === null || keywordOk === true),
           statusCode: yanit.statusCode,
           responseMs: bitisAn - baslangic,
           dnsMs: dnsAn ? dnsAn - baslangic : null,
           tcpMs: (tcpAn && dnsAn) ? tcpAn - dnsAn : (tcpAn ? tcpAn - baslangic : null),
           tlsMs: (tlsAn && tcpAn) ? tlsAn - tcpAn : null,
           ttfbMs: ilkBaytAn - baglantiAn,
-          error: null,
+          sslDaysLeft: sslGunKaldi,
+          keywordOk,
+          error: (httpUp && keywordOk === false) ? 'Beklenen içerik bulunamadı' : null,
         });
       });
     });
@@ -49,7 +61,16 @@ function checkHttp(urlStr) {
     istek.on('socket', (soket) => {
       soket.on('lookup', () => { dnsAn = Date.now(); });
       soket.on('connect', () => { tcpAn = Date.now(); });
-      soket.on('secureConnect', () => { tlsAn = Date.now(); });
+      soket.on('secureConnect', () => {
+        tlsAn = Date.now();
+        if (typeof soket.getPeerCertificate === 'function') {
+          const sertifika = soket.getPeerCertificate();
+          if (sertifika && sertifika.valid_to) {
+            const kalanMs = new Date(sertifika.valid_to).getTime() - Date.now();
+            sslGunKaldi = Math.round(kalanMs / (1000 * 60 * 60 * 24));
+          }
+        }
+      });
     });
 
     istek.on('timeout', () => {
@@ -57,6 +78,7 @@ function checkHttp(urlStr) {
       bitir({
         up: false, statusCode: null, responseMs: null,
         dnsMs: null, tcpMs: null, tlsMs: null, ttfbMs: null,
+        sslDaysLeft: null, keywordOk: null,
         error: 'Zaman aşımı (5sn)',
       });
     });
@@ -65,6 +87,7 @@ function checkHttp(urlStr) {
       bitir({
         up: false, statusCode: null, responseMs: null,
         dnsMs: null, tcpMs: null, tlsMs: null, ttfbMs: null,
+        sslDaysLeft: null, keywordOk: null,
         error: hata.message,
       });
     });
