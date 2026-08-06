@@ -2,12 +2,14 @@ require('dotenv').config({ quiet: true });
 const express = require('express');
 const session = require('express-session');
 const bcrypt = require('bcryptjs');
+const rateLimit = require('express-rate-limit');
 const { execFile } = require('child_process');
 const {
   getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget,
   getHistoryByTargetId, getUptimeStats, setTargetActive, updateTargetName,
   updateTargetInterval, updateTargetUrl, updateTargetTag, updateTargetKeyword, updateTargetThreshold,
   kullaniciSayisi, kullaniciOlustur, kullaniciBul, kullaniciGetir, tumKullanicilar, kullaniciRolGuncelle,
+  veritabaniSaglikli, adminSayisi, kullaniciSil,
 } = require('./database');
 const app = express();
 app.use(express.json());
@@ -94,7 +96,16 @@ Kullanıcının şimdiki isteği: ${soru}
 }
 
 // --- Kimlik doğrulama uç noktaları ---
-app.post('/auth/register', async (req, res) => {
+// Kaba kuvvet (brute-force) denemelerine karşı: 15 dakikada aynı IP'den en fazla 10 giriş/kayıt denemesi
+const authSinirlayici = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { error: 'Çok fazla deneme yaptın, 15 dakika sonra tekrar dene.' },
+});
+
+app.post('/auth/register', authSinirlayici, async (req, res) => {
   const { username, password } = req.body;
   if (!username || !password || password.length < 6) {
     return res.status(400).json({ error: 'Kullanıcı adı ve en az 6 karakterli bir parola gerekli' });
@@ -112,7 +123,7 @@ app.post('/auth/register', async (req, res) => {
   res.status(201).json({ username: kullanici.username, role: kullanici.role });
 });
 
-app.post('/auth/login', async (req, res) => {
+app.post('/auth/login', authSinirlayici, async (req, res) => {
   const { username, password } = req.body;
   const kullanici = await kullaniciBul(username || '');
   if (!kullanici) {
@@ -149,8 +160,34 @@ app.patch('/users/:id/role', girisGerekli, yoneticiGerekli, async (req, res) => 
   if (role !== 'admin' && role !== 'viewer') {
     return res.status(400).json({ error: "role 'admin' veya 'viewer' olmalı" });
   }
-  const guncellenen = await kullaniciRolGuncelle(req.params.id, role);
+  const hedefId = Number(req.params.id);
+  if (role === 'viewer' && hedefId === req.session.userId) {
+    return res.status(400).json({ error: 'Kendi rolünü değiştiremezsin' });
+  }
+  if (role === 'viewer' && (await adminSayisi()) <= 1) {
+    const hedefKullanici = await kullaniciGetir(hedefId);
+    if (hedefKullanici && hedefKullanici.role === 'admin') {
+      return res.status(400).json({ error: 'Sistemde en az bir yönetici kalmalı' });
+    }
+  }
+  const guncellenen = await kullaniciRolGuncelle(hedefId, role);
   res.json(guncellenen);
+});
+
+app.delete('/users/:id', girisGerekli, yoneticiGerekli, async (req, res) => {
+  const hedefId = Number(req.params.id);
+  if (hedefId === req.session.userId) {
+    return res.status(400).json({ error: 'Kendi hesabını silemezsin' });
+  }
+  const hedefKullanici = await kullaniciGetir(hedefId);
+  if (!hedefKullanici) {
+    return res.status(404).json({ error: 'Kullanıcı bulunamadı' });
+  }
+  if (hedefKullanici.role === 'admin' && (await adminSayisi()) <= 1) {
+    return res.status(400).json({ error: 'Sistemde en az bir yönetici kalmalı' });
+  }
+  await kullaniciSil(hedefId);
+  res.status(204).send();
 });
 
 // --- İzleme uç noktaları ---
@@ -382,6 +419,17 @@ app.post('/chat', girisGerekli, async (req, res) => {
   }
 
   res.json({ reply: cevap });
+});
+
+// Basit saglik kontrolu: sistemin kendisi (ve veritabani baglantisi) ayakta mi?
+// Ornegin bir uptime servisine ya da Docker healthcheck'ine baglanabilir.
+app.get('/health', async (req, res) => {
+  const dbOk = await veritabaniSaglikli();
+  res.status(dbOk ? 200 : 503).json({
+    status: dbOk ? 'ok' : 'degraded',
+    db: dbOk ? 'baglandi' : 'baglanamadi',
+    uptimeSeconds: Math.round(process.uptime()),
+  });
 });
 
 app.listen(PORT, () => {

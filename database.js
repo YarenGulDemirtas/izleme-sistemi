@@ -240,9 +240,30 @@ async function kullaniciRolGuncelle(id, role) {
   return res.rows[0] || null;
 }
 
+async function adminSayisi() {
+  const res = await pool.query("SELECT COUNT(*)::int AS sayi FROM users WHERE role = 'admin'");
+  return res.rows[0].sayi;
+}
+
+async function kullaniciSil(id) {
+  const res = await pool.query('DELETE FROM users WHERE id = $1 RETURNING id, username, role;', [id]);
+  return res.rows[0] || null;
+}
+
+// /health uc noktasi icin: veritabanina gercekten baglanilabiliyor mu diye hafif bir sorgu
+async function veritabaniSaglikli() {
+  try {
+    await pool.query('SELECT 1');
+    return true;
+  } catch (hata) {
+    return false;
+  }
+}
+
 module.exports = {
   initDb, saveResult, getActiveTargets, getLatestCheck, getAllTargets, addTarget, deleteTarget,
   getHistoryByTargetId, getUptimeStats, setTargetActive, updateTargetName, updateTargetInterval, updateTargetUrl,
   updateTargetDurum, updateTargetTag, updateTargetKeyword, updateTargetThreshold,
   kullaniciSayisi, kullaniciOlustur, kullaniciBul, kullaniciGetir, tumKullanicilar, kullaniciRolGuncelle,
+  veritabaniSaglikli, adminSayisi, kullaniciSil,
 };
