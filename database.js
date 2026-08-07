@@ -178,6 +178,46 @@ async function getHistoryByTargetId(id, { from, to, limit = 200 } = {}) {
   return res.rows.reverse();
 }
 
+async function getIncidentsByTargetId(id, limit = 50) {
+  // Hedefin URL'sini bul (checks tablosu url ile eslesiyor, target id ile degil)
+  const hedefRes = await pool.query('SELECT url FROM targets WHERE id = $1', [id]);
+  const hedef = hedefRes.rows[0];
+  if (!hedef) return [];
+
+  const res = await pool.query(
+    'SELECT up, checked_at FROM checks WHERE url = $1 ORDER BY checked_at ASC',
+    [hedef.url]
+  );
+
+  const olaylar = [];
+  let acikOlay = null;
+
+  for (const satir of res.rows) {
+    if (satir.up === false && !acikOlay) {
+      // ayaktan coktuye gecis: yeni olay basliyor
+      acikOlay = { baslangic: satir.checked_at, bitis: null };
+    } else if (satir.up === true && acikOlay) {
+      // coktuden ayaktaya gecis: olay kapaniyor
+      acikOlay.bitis = satir.checked_at;
+      olaylar.push(acikOlay);
+      acikOlay = null;
+    }
+  }
+  if (acikOlay) {
+    olaylar.push(acikOlay); // hala devam eden bir olay varsa (bitis: null)
+  }
+
+  return olaylar
+    .reverse()
+    .slice(0, limit)
+    .map((o) => ({
+      baslangic: o.baslangic,
+      bitis: o.bitis,
+      suruyorMu: o.bitis === null,
+      dakika: o.bitis ? Math.round((new Date(o.bitis) - new Date(o.baslangic)) / 60000) : null,
+    }));
+}
+
 async function getUptimeStats(id, fromIso) {
   const res = await pool.query(
     `WITH sirali AS (
@@ -265,5 +305,5 @@ module.exports = {
   getHistoryByTargetId, getUptimeStats, setTargetActive, updateTargetName, updateTargetInterval, updateTargetUrl,
   updateTargetDurum, updateTargetTag, updateTargetKeyword, updateTargetThreshold,
   kullaniciSayisi, kullaniciOlustur, kullaniciBul, kullaniciGetir, tumKullanicilar, kullaniciRolGuncelle,
-  veritabaniSaglikli, adminSayisi, kullaniciSil,
+  veritabaniSaglikli, adminSayisi, kullaniciSil, getIncidentsByTargetId,
 };

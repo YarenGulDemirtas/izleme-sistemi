@@ -9,7 +9,7 @@ const {
   getHistoryByTargetId, getUptimeStats, setTargetActive, updateTargetName,
   updateTargetInterval, updateTargetUrl, updateTargetTag, updateTargetKeyword, updateTargetThreshold,
   kullaniciSayisi, kullaniciOlustur, kullaniciBul, kullaniciGetir, tumKullanicilar, kullaniciRolGuncelle,
-  veritabaniSaglikli, adminSayisi, kullaniciSil,
+  veritabaniSaglikli, adminSayisi, kullaniciSil, getIncidentsByTargetId,
 } = require('./database');
 const app = express();
 app.use(express.json());
@@ -38,11 +38,18 @@ function yoneticiGerekli(req, res, next) {
   next();
 }
 
-function claudeyeSor(soru, durumlar, gecmis, yoneticiMi) {
+function claudeyeSor(soru, durumlar, gecmis, yoneticiMi, oturumCerezi) {
   return new Promise((resolve) => {
     const gecmisMetni = (gecmis && gecmis.length > 0)
       ? gecmis.map((m) => `${m.rol === 'kullanici' ? 'Kullanıcı' : 'Sen'}: ${m.metin}`).join('\n')
       : '(henüz yok)';
+
+    // Tum /targets ve /status uc noktalari girisGerekli ile korumali; curl istekleri
+    // tarayicinin oturum cerezini tasimazsa 401 doner. Bu yuzden cerezi curl komutlarina
+    // eklemesi icin AI'a acikca soyluyoruz.
+    const cerezMetni = oturumCerezi
+      ? `\nÖNEMLİ: Bu API'ler oturum açmayı gerektiriyor. Attığın HER curl komutuna mutlaka şu header'ı ekle, yoksa istek 401 ile reddedilir: -H "Cookie: ${oturumCerezi}"\n`
+      : '';
 
     const yetkiMetni = yoneticiMi
       ? `Sistemin API'si http://localhost:3000 adresinde çalışıyor. Kullanabileceğin uç noktalar:
@@ -56,11 +63,11 @@ function claudeyeSor(soru, durumlar, gecmis, yoneticiMi) {
 - PATCH /targets/:id/tag  body: {"tag": "..."} : etiketini değiştirir
 - PATCH /targets/:id/keyword  body: {"expectedKeyword": "..."} : beklenen içerik anahtar kelimesini değiştirir
 - PATCH /targets/:id/threshold  body: {"failThreshold": 3} : kaç art arda başarısızlıktan sonra 'down' sayılacağını değiştirir
-
+${cerezMetni}
 Kullanıcı bir site eklemek istiyor ama tam URL vermediyse (sadece isim/açıklama verdiyse), web'de arama yaparak doğru URL'yi bul, sonra curl ile POST /targets isteği atarak gerçekten ekle. Silme/isim değiştirme/durdurma isteklerinde de ilgili endpoint'i curl ile gerçekten çağır (id'yi aşağıdaki listeden bul) — sadece "yaptım" deme, gerçekten yap.
 
 Yetkin yalnızca yukarıdaki izleme API'sini curl ile çağırmak ve web'de site aramaktır; bunların dışında bir şey isteniyorsa (kod/dosya okuma-yazma, sistem komutu, projenin kaynak kodu hakkında bilgi vb.) bunu yapamayacağını nazikçe belirt.`
-      : `Sistemin API'si http://localhost:3000 adresinde çalışıyor ama SEN YALNIZCA GET /status ve web araması yapabilirsin; site ekleme/silme/düzenleme/duraklatma gibi hiçbir değişiklik yapamazsın çünkü bu kullanıcı yönetici değil (viewer). Kullanıcı bir değişiklik isterse, bunun için bir yöneticiden yardım istemesi gerektiğini nazikçe belirt.`;
+      : `Sistemin API'si http://localhost:3000 adresinde çalışıyor ama SEN YALNIZCA GET /status ve web araması yapabilirsin; site ekleme/silme/düzenleme/duraklatma gibi hiçbir değişiklik yapamazsın çünkü bu kullanıcı yönetici değil (viewer). GET /status çağırırken de curl'e şu header'ı ekle: -H "Cookie: ${oturumCerezi || ''}" (yoksa 401 alırsın). Kullanıcı bir değişiklik isterse, bunun için bir yöneticiden yardım istemesi gerektiğini nazikçe belirt.`;
 
     const baglam = `Sen bir web sitesi izleme panelinin asistanısın. Kullanıcı Türkçe konuşuyor, sen de Türkçe, kısa ve net cevap ver.
 
@@ -190,6 +197,20 @@ app.delete('/users/:id', girisGerekli, yoneticiGerekli, async (req, res) => {
   res.status(204).send();
 });
 
+// Herkese acik, giris gerektirmeyen ozet durum — durum.html sayfasi bunu kullanir
+app.get('/public/status', async (req, res) => {
+  const hedefler = await getActiveTargets();
+  const durumlar = [];
+  for (const hedef of hedefler) {
+    const sonCheck = await getLatestCheck(hedef.url);
+    durumlar.push({
+      name: hedef.name,
+      up: sonCheck ? sonCheck.up : null,
+      responseMs: sonCheck ? sonCheck.response_ms : null,
+    });
+  }
+  res.json(durumlar);
+});
 // --- İzleme uç noktaları ---
 app.get('/status', girisGerekli, async (req, res) => {
   const hedefler = await getAllTargets();
@@ -227,6 +248,11 @@ app.get('/status', girisGerekli, async (req, res) => {
 app.get('/targets', girisGerekli, async (req, res) => {
   const hedefler = await getAllTargets();
   res.json(hedefler);
+});
+
+app.get('/targets/:id/incidents', girisGerekli, async (req, res) => {
+  const olaylar = await getIncidentsByTargetId(req.params.id);
+  res.json(olaylar);
 });
 
 app.post('/targets', girisGerekli, yoneticiGerekli, async (req, res) => {
@@ -383,18 +409,16 @@ app.post('/chat', girisGerekli, async (req, res) => {
         cevap = 'Hangi Siteyi duraklatmak istediğini anlayamadım. ';
       }
     }
-  } else if (/\d+\s*saniye/.test(mesaj)) {
+  } else if (/\d+\s*saniye/.test(mesaj) && hedefler.some((h) => mesaj.includes(h.name.toLowerCase()) || mesaj.includes(h.url.toLowerCase()))) {
+    // Not: "X saniye" ifadesi gecse bile, mesaj mevcut hedeflerden hicbirinin adini/adresini
+    // icermiyorsa bu dal devreye girmez ve mesaj asagidaki else (AI) dalina duser — cunku
+    // bu durumda kullanici muhtemelen HENUZ EKLENMEMIS yeni bir siteden bahsediyordur
+    // (ornek: "hacettepe universitesini 45 saniyede izle"), var olan birini guncellemiyordur.
     const hedef = hedefler.find((h) => mesaj.includes(h.name.toLowerCase()) || mesaj.includes(h.url.toLowerCase()));
     const sayiEslesme = mesaj.match(/(\d+)\s*saniye/);
-    if (hedef && sayiEslesme) {
-      const yeniSaniye = Number(sayiEslesme[1]);
-      await updateTargetInterval(hedef.id, yeniSaniye);
-      cevap = `${hedef.name} için kontrol aralığı ${yeniSaniye} saniyeye güncellendi.`;
-    } else if (!hedef) {
-      cevap = 'Hangi sitenin kontrol aralığını değiştirmek istediğini anlayamadım, site adını da yazar mısın?';
-    } else {
-      cevap = 'Kaç saniyede bir kontrol edilsin, sayı olarak yazar mısın?';
-    }
+    const yeniSaniye = Number(sayiEslesme[1]);
+    await updateTargetInterval(hedef.id, yeniSaniye);
+    cevap = `${hedef.name} için kontrol aralığı ${yeniSaniye} saniyeye güncellendi.`;
   } else if (mesaj.includes('başlat') || mesaj.includes('devam et')) {
     const hepsiMi = /hepsi|tümü|tüm |tüm site|bütün/.test(mesaj);
     if (hepsiMi) {
@@ -415,7 +439,7 @@ app.post('/chat', girisGerekli, async (req, res) => {
       }
     }
   } else {
-    cevap = await claudeyeSor(req.body.message, durumlar, req.body.history, yoneticiMi);
+    cevap = await claudeyeSor(req.body.message, durumlar, req.body.history, yoneticiMi, req.headers.cookie);
   }
 
   res.json({ reply: cevap });

@@ -531,6 +531,11 @@
             <div id="modalOlaylar"></div>
           </div>
 
+          <div class="olay-listesi">
+            <p class="bolum-baslik">Geçmiş kesintiler</p>
+            <div id="modalKesintiler"></div>
+          </div>
+
           <div class="filtre-kutu">
             <p class="bolum-baslik">Zaman aralığı</p>
             <div class="filtre-butonlar-satiri">
@@ -603,6 +608,33 @@
         day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
       });
     }
+
+    function dakikaSureYaz(dakika) {
+  if (dakika === null || dakika === undefined) return 'devam ediyor';
+  if (dakika < 60) return `${dakika} dakika`;
+  const saat = Math.floor(dakika / 60);
+  const kalanDk = dakika % 60;
+  return `${saat} sa ${kalanDk} dk`;
+}
+
+function kesintileriCiz(olaylar) {
+  const kapsayici = document.getElementById('modalKesintiler');
+  if (!olaylar || olaylar.length === 0) {
+    kapsayici.innerHTML = `<div class="olay-bos">Kayıtlı bir kesinti yok.</div>`;
+    return;
+  }
+  kapsayici.innerHTML = olaylar.map(o => `
+    <div class="olay">
+      <span class="durum-nokta coktu"></span>
+      ${zamanYazTam(o.baslangic)} → ${o.suruyorMu ? 'hâlâ sürüyor' : zamanYazTam(o.bitis)} (${dakikaSureYaz(o.dakika)})
+    </div>
+  `).join('');
+}
+
+async function kesintileriGetir(id) {
+  const cevap = await apiFetch(`/targets/${id}/incidents`);
+  return cevap.json();
+}
 
     // --- Kimlik doğrulama ---
     async function apiFetch(url, opts) {
@@ -911,6 +943,7 @@
 
       detayGridDoldur(hedef);
       modalIcerigiDoldur(gecmis);
+      kesintileriGetir(hedef.id).then(kesintileriCiz);
 
       document.getElementById('icerikAlani').classList.add('detay-acik');
       kartlardaSeciliyiIsaretle();
