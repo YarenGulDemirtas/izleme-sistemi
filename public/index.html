@@ -59,6 +59,28 @@
   .cikis-buton { background: none; border: 1px solid var(--border); color: var(--text-dim); border-radius: var(--radius-sm); padding: 6px 12px; font-size: 12px; cursor: pointer; }
   .cikis-buton:hover { color: var(--text); border-color: var(--text-dim); }
   body.viewer-modu .sadece-yonetici { display: none !important; }
+  .ikincil-buton {
+    background: var(--panel); border: 1px solid var(--border); color: var(--text);
+    padding: 10px 16px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; font-weight: 600;
+  }
+  .ikincil-buton:hover { border-color: var(--accent); }
+
+  /* --- Kullanıcılar modalı --- */
+  .kullanici-satiri {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 0; border-bottom: 1px solid var(--border);
+  }
+  .kullanici-satiri:last-child { border-bottom: none; }
+  .kullanici-satiri .k-adi { font-size: 13px; font-weight: 600; }
+  .kullanici-satiri .k-tarih { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+  .kullanici-eylemler { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .kucuk-buton {
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+    padding: 6px 12px; border-radius: 8px; font-size: 12px; cursor: pointer;
+  }
+  .kucuk-buton:hover { border-color: var(--accent); }
+  .kucuk-buton.tehlike:hover { border-color: var(--danger); color: #fb7185; }
+  .kullanici-hata { color: #fb7185; font-size: 12px; margin-top: 10px; min-height: 16px; }
 
   /* --- Header --- */
   .ust-bar {
@@ -390,6 +412,7 @@
       </div>
       <div class="ust-sag">
         <div class="geri-sayim"><span class="canli-nokta"></span> <span id="geriSayim">Yenileniyor...</span></div>
+        <button class="ikincil-buton sadece-yonetici" id="kullanicilarAcButon">Kullanıcılar</button>
         <button class="birincil-buton sadece-yonetici" id="monitorEkleAcButon">+ Monitor Ekle</button>
         <div class="kullanici-bilgisi" id="kullaniciBilgisi" style="display:none;">
           <span id="kullaniciAdGoster"></span>
@@ -458,6 +481,20 @@
           <input type="number" id="duzenleEsik" placeholder="Eşik" min="1">
           <button type="submit">Kaydet</button>
         </form>
+      </div>
+    </div>
+
+    <div class="modal-arkaplan" id="kullanicilarModalArkaplan">
+      <div class="modal">
+        <div class="modal-ust">
+          <div>
+            <h2>Kullanıcılar</h2>
+            <p>Rolleri yönet, gerekirse hesap sil</p>
+          </div>
+          <button class="modal-kapat" id="kullanicilarModalKapat">✕</button>
+        </div>
+        <div id="kullaniciListesi"></div>
+        <div class="kullanici-hata" id="kullanicilarHata"></div>
       </div>
     </div>
 
@@ -906,6 +943,75 @@
         document.getElementById('duzenleModalArkaplan').classList.remove('acik');
       }
     });
+
+    // --- Kullanıcılar modalı ---
+    async function kullanicilariYukleVeCiz() {
+      const hataAlani = document.getElementById('kullanicilarHata');
+      hataAlani.textContent = '';
+      const liste = document.getElementById('kullaniciListesi');
+      try {
+        const cevap = await apiFetch('/users');
+        const kullanicilar = await cevap.json();
+        liste.innerHTML = kullanicilar.map((k) => `
+          <div class="kullanici-satiri" data-id="${k.id}">
+            <div>
+              <div class="k-adi">${k.username}${k.id === mevcutKullanici.id ? ' (sen)' : ''}</div>
+              <div class="k-tarih">${k.role === 'admin' ? 'Yönetici' : 'Görüntüleyici'} · ${new Date(k.created_at).toLocaleDateString('tr-TR')}</div>
+            </div>
+            <div class="kullanici-eylemler">
+              <button class="kucuk-buton" data-eylem="rol" data-yenirol="${k.role === 'admin' ? 'viewer' : 'admin'}" ${k.id === mevcutKullanici.id ? 'disabled' : ''}>${k.role === 'admin' ? 'Görüntüleyici yap' : 'Yönetici yap'}</button>
+              <button class="kucuk-buton tehlike" data-eylem="sil" ${k.id === mevcutKullanici.id ? 'disabled' : ''}>Sil</button>
+            </div>
+          </div>
+        `).join('');
+      } catch (err) {
+        // apiFetch zaten 401'de giris ekranini gosteriyor
+      }
+    }
+
+    document.getElementById('kullanicilarAcButon').addEventListener('click', () => {
+      document.getElementById('kullanicilarModalArkaplan').classList.add('acik');
+      kullanicilariYukleVeCiz();
+    });
+    document.getElementById('kullanicilarModalKapat').addEventListener('click', () => {
+      document.getElementById('kullanicilarModalArkaplan').classList.remove('acik');
+    });
+    document.getElementById('kullanicilarModalArkaplan').addEventListener('click', (e) => {
+      if (e.target.id === 'kullanicilarModalArkaplan') {
+        document.getElementById('kullanicilarModalArkaplan').classList.remove('acik');
+      }
+    });
+    document.getElementById('kullaniciListesi').addEventListener('click', async (e) => {
+      const buton = e.target.closest('button[data-eylem]');
+      if (!buton) return;
+      const satir = buton.closest('.kullanici-satiri');
+      const id = satir.dataset.id;
+      const hataAlani = document.getElementById('kullanicilarHata');
+      hataAlani.textContent = '';
+      try {
+        if (buton.dataset.eylem === 'rol') {
+          const cevap = await apiFetch(`/users/${id}/role`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ role: buton.dataset.yenirol }),
+          });
+          const veri = await cevap.json();
+          if (!cevap.ok) { hataAlani.textContent = veri.error || 'Rol değiştirilemedi.'; return; }
+        } else if (buton.dataset.eylem === 'sil') {
+          if (!confirm('Bu kullanıcıyı silmek istediğine emin misin?')) return;
+          const cevap = await apiFetch(`/users/${id}`, { method: 'DELETE' });
+          if (!cevap.ok) {
+            const veri = await cevap.json().catch(() => ({}));
+            hataAlani.textContent = veri.error || 'Kullanıcı silinemedi.';
+            return;
+          }
+        }
+        kullanicilariYukleVeCiz();
+      } catch (err) {
+        hataAlani.textContent = 'Sunucuya ulaşılamadı.';
+      }
+    });
+
     document.getElementById('duzenleForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const isim = document.getElementById('duzenleIsim').value;
