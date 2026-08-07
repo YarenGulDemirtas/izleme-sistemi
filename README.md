@@ -10,9 +10,14 @@ Web sitelerinin/servislerin çalışırlığını (uptime), yanıt süresini, SS
 - Ardışık başarısızlık eşiği (threshold) ile yanlış alarmların azaltılması
 - Eşik aşıldığında Telegram bot bildirimi
 - Kullanıcı sistemi: kayıt/giriş, rol bazlı yetkilendirme (admin / viewer)
+- Admin paneli: kullanıcı listesi, rol değiştirme, hesap silme (son admin/kendi hesabı korumalı)
 - Etiketleme ve etikete göre filtreleme
 - Canlı güncellenen panel (kart görünümü + detay paneli, uptime grafiği)
-- Sohbet kutusu: doğal dilde "şu siteyi ekle", "şunu durdur" gibi komutlar; kalıba uymayan istekler için Claude entegrasyonu
+- Kesinti (incident) geçmişi: ham kontrol kayıtlarından otomatik gruplanmış "ne zamandan ne zamana, kaç dakika" listesi
+- Herkese açık, giriş gerektirmeyen durum sayfası (`/durum.html`)
+- Giriş/kayıt uç noktalarında kaba kuvvet saldırılarına karşı hız sınırlama
+- `/health` uç noktası ile sistem ve veritabanı bağlantısının dışarıdan izlenebilmesi
+- Sohbet kutusu: doğal dilde "şu siteyi ekle", "şunu durdur" gibi komutlar; kalıba uymayan istekler için Claude entegrasyonu (web arama + otomatik işlem yetkisi)
 
 ## Kurulum
 
@@ -44,6 +49,7 @@ node scheduler.js   # arka planda periyodik kontrolleri yürütür
 | Yöntem | Yol                       | Açıklama                                  |
 |--------|---------------------------|--------------------------------------------|
 | GET    | `/health`                 | Sistem ve veritabanı bağlantı durumu       |
+| GET    | `/public/status`          | Herkese açık özet durum (giriş gerektirmez, `durum.html` bunu kullanır) |
 | GET    | `/status`                 | Tüm hedeflerin güncel durumu               |
 | GET    | `/targets`                | Tüm hedefler                               |
 | POST   | `/targets`                | Yeni hedef ekle                            |
@@ -56,13 +62,18 @@ node scheduler.js   # arka planda periyodik kontrolleri yürütür
 | PATCH  | `/targets/:id/keyword`    | Beklenen içerik anahtar kelimesini güncelle|
 | PATCH  | `/targets/:id/threshold`  | Ardışık başarısızlık eşiğini güncelle      |
 | GET    | `/targets/:id/history`    | Geçmiş kontrol kayıtları                   |
+| GET    | `/targets/:id/uptime`     | Belirli aralıktaki uptime istatistiği      |
+| GET    | `/targets/:id/incidents`  | Gruplanmış kesinti (incident) listesi      |
 | POST   | `/auth/register`          | Kayıt ol (ilk kullanıcı otomatik admin)    |
 | POST   | `/auth/login`             | Giriş yap                                  |
 | POST   | `/auth/logout`            | Çıkış yap                                  |
 | GET    | `/auth/me`                | Oturum bilgisi                             |
+| GET    | `/users`                  | Tüm kullanıcılar (admin)                   |
+| PATCH  | `/users/:id/role`         | Kullanıcı rolünü değiştir (admin)          |
+| DELETE | `/users/:id`              | Kullanıcı sil (admin)                      |
 | POST   | `/chat`                   | Doğal dil komut / sohbet kutusu            |
 
-`/auth/register` ve `/auth/login` uç noktaları, aynı IP'den 15 dakikada 10 denemeyle sınırlıdır.
+`/auth/register` ve `/auth/login` uç noktaları, aynı IP'den 15 dakikada 10 denemeyle sınırlıdır. `/users/:id/role` ve `/users/:id` (silme), sistemde en az bir admin kalmasını ve kullanıcının kendi hesabını değiştirmesini/silmesini engeller.
 
 ## Proje Yapısı
 
@@ -70,5 +81,16 @@ node scheduler.js   # arka planda periyodik kontrolleri yürütür
 - `scheduler.js` — periyodik kontrol döngüsü, eşik mantığı, Telegram bildirimi
 - `checker.js` — HTTP/TCP/SSL/içerik kontrol mantığı
 - `database.js` — PostgreSQL erişim katmanı
-- `public/index.html` — tek sayfalık arayüz
+- `public/index.html` — ana panel (giriş, kartlar, detay paneli, kullanıcı yönetimi, sohbet)
+- `public/durum.html` — herkese açık, salt-okunur durum sayfası
 - `mcp-server.js` — Claude Desktop için MCP sunucusu (izleme verilerine doğrudan erişim)
+
+## Proje Süreci
+
+Bu proje METUnic bünyesinde, sıfırdan başlanarak adım adım geliştirildi: önce ağ/HTTP temelleri ve Docker öğrenildi, sonra checker/scheduler ile temel kontrol mekanizması kuruldu, üzerine REST API, canlı panel, kullanıcı sistemi, etiketleme/SSL/eşik takibi, Telegram bildirimi, sohbet asistanı, kullanıcı yönetimi ve kesinti geçmişi gibi özellikler sırayla eklendi. Her adımda karşılaşılan hatalar (zamanlayıcı çakışması, yanlış SSL tarih formatı, oturum çerezinin sohbet asistanına iletilmemesi gibi) tespit edilip düzeltildi; süreç boyunca staj defterinde günlük olarak kayıt altına alındı. Son hâliyle proje, gerçek bir izleme aracının temel yapı taşlarını (kontrol, alarm, kullanıcı yönetimi, gözlemlenebilirlik) uçtan uca içeriyor.
+
+---
+
+Bu commit, staj sürecinde bu projeye atılan son commit. 29 iş günü önce boş bir klasörle başlayan bu proje, bugün gerçek bir izleme sistemine dönüştü — her satırı bir öğrenme adımıydı. Emeği geçen herkese, özellikle rehberliği için mentörüm Çağlar Yeşilyurt'a teşekkürler.
+
+*Yaren Gül Demirtaş, Ağustos 2026*
